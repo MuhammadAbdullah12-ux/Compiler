@@ -1,0 +1,7 @@
+// Invalid Semantic Test 02: redeclaration of variable 'x' in the same scope
+
+BEGIN RedeclaredVar
+    NUM x := 5;
+    NUM x := 10;
+    SHOW x;
+END

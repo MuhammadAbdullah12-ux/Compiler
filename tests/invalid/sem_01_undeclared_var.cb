@@ -1,0 +1,6 @@
+// Invalid Semantic Test 01: use of undeclared variable 'y'
+
+BEGIN UndeclaredVar
+    NUM x := 10;
+    SHOW x + y;
+END

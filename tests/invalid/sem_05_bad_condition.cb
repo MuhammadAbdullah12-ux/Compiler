@@ -1,0 +1,8 @@
+// Invalid Semantic Test 05: WHEN condition must have type FLAG, not NUM
+
+BEGIN BadConditionError
+    NUM x := 1;
+    WHEN (x) THEN
+        SHOW "Truthy?";
+    ENDWHEN
+END

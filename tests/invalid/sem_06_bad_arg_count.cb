@@ -1,0 +1,10 @@
+// Invalid Semantic Test 06: wrong argument count in function call
+
+FUNC NUM add(NUM a, NUM b)
+    RETURN a + b;
+ENDFUNC
+
+BEGIN BadArgCountError
+    NUM r := add(5);
+    SHOW r;
+END

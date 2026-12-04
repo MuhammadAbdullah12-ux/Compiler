@@ -1,0 +1,7 @@
+// Invalid Semantic Test 03: narrowing DEC to NUM is disallowed
+
+BEGIN NarrowingTypeError
+    DEC pi := 3.14;
+    NUM whole := pi;
+    SHOW whole;
+END

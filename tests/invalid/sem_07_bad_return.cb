@@ -1,0 +1,9 @@
+// Invalid Semantic Test 07: RETURN value type does not match FUNC return type
+
+FUNC NUM badReturn(NUM n)
+    RETURN "not a number";
+ENDFUNC
+
+BEGIN BadReturnError
+    SHOW badReturn(3);
+END

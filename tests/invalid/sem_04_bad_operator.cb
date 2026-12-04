@@ -1,0 +1,6 @@
+// Invalid Semantic Test 04: incompatible operand types for '-'
+
+BEGIN BadOperatorError
+    TEXT msg := "ClearBlock";
+    SHOW msg - 1;
+END

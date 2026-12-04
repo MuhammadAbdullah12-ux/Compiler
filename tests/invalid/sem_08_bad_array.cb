@@ -1,0 +1,6 @@
+// Invalid Semantic Test 08: array index out of bounds / wrong index type
+
+BEGIN BadArrayError
+    NUM a[3] := [1, 2, 3];
+    SHOW a[5];
+END
