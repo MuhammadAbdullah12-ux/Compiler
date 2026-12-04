@@ -754,6 +754,9 @@ def _print_lr_report() -> None:
 if __name__ == "__main__":
     import sys
 
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     args = sys.argv[1:]
     if not args or args[0] == "--ll1":
         _print_ll1_report()
