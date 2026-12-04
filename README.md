@@ -26,6 +26,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 - **Day 1 Complete (Docs & Samples):** Repository initialized, ClearBlock language frozen, token contract documented, and 5 valid `.cb` sample programs added.
 - **Day 2 Complete (Phase 1 — Grammar & Architecture):** Left-recursion-free BNF grammar, precedence/ambiguity rules, derivations & parse trees, Chomsky table, and 7-phase architecture diagram added in `docs/`.
 - **Day 3 Complete (Phase 2 — Lexical Analyzer):** Implemented two-buffer sentinel scanner and DFA lexer in [lexer.py](lexer.py), regex/DFA docs, invalid lexical samples, and `tests/test_lexer.py`.
+- **Day 4 Complete (Phase 3a — AST & Expressions/Declarations):** Defined AST dataclasses and `format_ast()` in [ast_nodes.py](ast_nodes.py), implemented 8-level precedence expressions and scalar/array declarations in [parser.py](parser.py), and added `tests/test_parser_day4.py`.
 
 ## Acknowledgements
 
