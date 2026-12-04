@@ -16,6 +16,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from codegen import TargetInstr  # noqa: E402
 from main import compile_and_run  # noqa: E402
+from studio import compile_for_studio, list_sample_programs  # noqa: E402
 from vm import VMRuntimeError  # noqa: E402
 
 
@@ -166,6 +167,40 @@ class TestEndToEndCLI(unittest.TestCase):
             res = _run_cli(*cmd)
             self.assertNotEqual(res.returncode, 0, msg=f"Expected non-zero for {cmd}")
             self.assertTrue(res.stderr.strip(), msg=f"Expected stderr diagnostic for {cmd}")
+
+
+class TestStudioBackend(unittest.TestCase):
+    """Tests for the ClearBlock Studio IDE backend."""
+
+    def test_studio_executes_valid_program_and_io(self) -> None:
+        samples = {s["label"]: s for s in list_sample_programs()}
+        main_sample = samples["Valid: 01_main_test.cb"]
+        res = compile_for_studio(main_sample["code"], optimize=True, num_registers=8)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["outputs"], ["High", "Correct"])
+        self.assertGreater(len(res["tokens"]), 0)
+        self.assertIn("[type=NUM]", res["ast"])
+        self.assertGreater(res["total_cost"], 0)
+
+        io_sample = samples["Valid: 02_types_and_io.cb"]
+        res_io = compile_for_studio(io_sample["code"], stdin_text="77")
+        self.assertTrue(res_io["ok"])
+        self.assertEqual(res_io["outputs"][-1], "77")
+
+    def test_studio_reports_lex_syntax_and_semantic_errors(self) -> None:
+        lex_res = compile_for_studio("BEGIN T\n NUM x := @;\nEND")
+        self.assertFalse(lex_res["ok"])
+        self.assertEqual(lex_res["errors"][0]["phase"], "Lexical Error")
+
+        syn_res = compile_for_studio("BEGIN T\n NUM a := ;\n SHOW (1 + );\nEND")
+        self.assertFalse(syn_res["ok"])
+        self.assertEqual(syn_res["errors"][0]["phase"], "Syntax Error")
+        self.assertEqual(len(syn_res["errors"]), 2)
+
+        sem_res = compile_for_studio("BEGIN T\n NUM x := 3.14;\nEND")
+        self.assertFalse(sem_res["ok"])
+        self.assertEqual(sem_res["errors"][0]["phase"], "Semantic Error")
+        self.assertIn("NUM", sem_res["errors"][0]["message"])
 
 
 if __name__ == "__main__":

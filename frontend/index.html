@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearBlock Studio — Compiler &amp; VM Playground</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Toolbar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    label.toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    button.run-btn {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 700;
+      padding: 6px 14px;
+    }
+    button.run-btn:hover { background: var(--accent-hover); }
+
+    /* Split Workspace */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      min-height: 0;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    }
+
+    .left-pane, .right-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .left-pane { border-right: 1px solid var(--border); }
+
+    .pane-header {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Code Editor with Line Numbers */
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: #0b1120;
+      position: relative;
+    }
+    .gutter {
+      width: 48px;
+      padding: 12px 8px 12px 0;
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #475569;
+      background: #090e1a;
+      border-right: 1px solid var(--border);
+      user-select: none;
+      overflow: hidden;
+    }
+    .gutter .err-line {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.25);
+      display: block;
+      padding-right: 4px;
+      border-radius: 3px;
+    }
+    textarea#code {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 12px 14px;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      tab-size: 4;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    /* Program INPUT Box */
+    .stdin-box {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      height: 115px;
+    }
+    textarea#stdin {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 8px 14px;
+      background: #0b1120;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    /* Right Pane Status, Tabs & Panels */
+    .status-bar {
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--muted);
+    }
+    .status-bar.ok { background: var(--ok-bg); color: #86efac; }
+    .status-bar.err { background: var(--err-bg); color: #fca5a5; }
+
+    .tabs {
+      display: flex;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow: auto;
+      padding: 14px;
+      background: #0b1120;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .hidden { display: none; }
+
+    .output-line {
+      padding: 3px 0;
+      color: #f8fafc;
+    }
+    .empty-msg {
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+    }
+
+    .error-card {
+      background: var(--err-bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-left: 4px solid var(--err);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .error-card .err-head {
+      font-weight: 700;
+      color: #fca5a5;
+      margin-bottom: 4px;
+      font-size: 12.5px;
+    }
+    .error-card .err-msg {
+      color: #fee2e2;
+      font-size: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      position: sticky;
+      top: 0;
+      background: #0b1120;
+    }
+    pre.code-view {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .split-tac {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 1100px) {
+      .split-tac { grid-template-columns: 1fr; }
+    }
+    .tac-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      background: var(--panel);
+    }
+    .tac-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      font-family: system-ui, sans-serif;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">CLEARBLOCK</span>
+      <h1>ClearBlock Studio</h1>
+      <span>7-Phase Compiler &amp; Register VM</span>
+    </div>
+    <div class="controls">
+      <select id="presetSelect" title="Load a ClearBlock sample or error demo">
+        <option value="">Loading samples...</option>
+      </select>
+      <label class="toggle">
+        <input type="checkbox" id="optimizeToggle" checked />
+        Optimize TAC
+      </label>
+      <label class="toggle">
+        Registers:
+        <select id="regsSelect">
+          <option value="4">4 (Spill demo)</option>
+          <option value="6">6</option>
+          <option value="8" selected>8</option>
+        </select>
+      </label>
+      <button class="run-btn" id="runBtn" title="Shortcut: Ctrl + Enter">&#9654; Run Code</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="left-pane">
+      <div class="pane-header">
+        <span>Source Editor (.cb)</span>
+        <span>Ctrl + Enter to Run</span>
+      </div>
+      <div class="editor-wrap">
+        <div class="gutter" id="gutter">1</div>
+        <textarea id="code" spellcheck="false"></textarea>
+      </div>
+      <div class="stdin-box">
+        <div class="pane-header">
+          <span>Program Input (for INPUT statements, one value per line)</span>
+        </div>
+        <textarea id="stdin" placeholder="Enter values for INPUT statements here (e.g. 42)"></textarea>
+      </div>
+    </section>
+
+    <section class="right-pane">
+      <div class="status-bar" id="statusBar">Ready — write ClearBlock code and click Run Code.</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="console">Console &amp; Errors</button>
+        <button class="tab-btn" data-tab="tokens">Tokens (P2)</button>
+        <button class="tab-btn" data-tab="ast">Annotated AST (P3/4)</button>
+        <button class="tab-btn" data-tab="tac">TAC (P5/6)</button>
+        <button class="tab-btn" data-tab="asm">Assembly (P7)</button>
+      </div>
+
+      <div class="tab-content" id="tab-console">
+        <div class="empty-msg">Click <strong>Run Code</strong> to compile and execute your ClearBlock program.</div>
+      </div>
+      <div class="tab-content hidden" id="tab-tokens"></div>
+      <div class="tab-content hidden" id="tab-ast"></div>
+      <div class="tab-content hidden" id="tab-tac"></div>
+      <div class="tab-content hidden" id="tab-asm"></div>
+    </section>
+  </main>
+
+  <script>
+    const codeEl = document.getElementById("code");
+    const gutterEl = document.getElementById("gutter");
+    const stdinEl = document.getElementById("stdin");
+    const presetSelect = document.getElementById("presetSelect");
+    const optimizeToggle = document.getElementById("optimizeToggle");
+    const regsSelect = document.getElementById("regsSelect");
+    const runBtn = document.getElementById("runBtn");
+    const statusBar = document.getElementById("statusBar");
+
+    const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+    const tabPanels = {
+      console: document.getElementById("tab-console"),
+      tokens: document.getElementById("tab-tokens"),
+      ast: document.getElementById("tab-ast"),
+      tac: document.getElementById("tab-tac"),
+      asm: document.getElementById("tab-asm"),
+    };
+
+    let samplesData = [];
+    let errorLines = new Set();
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function updateGutter() {
+      const lineCount = Math.max(1, codeEl.value.split("\n").length);
+      let html = "";
+      for (let i = 1; i <= lineCount; i++) {
+        html += errorLines.has(i) ? `<span class="err-line">${i}</span>` : `${i}<br/>`;
+      }
+      gutterEl.innerHTML = html;
+      gutterEl.scrollTop = codeEl.scrollTop;
+    }
+
+    codeEl.addEventListener("input", () => {
+      errorLines.clear();
+      updateGutter();
+    });
+    codeEl.addEventListener("scroll", () => { gutterEl.scrollTop = codeEl.scrollTop; });
+
+    // Support Tab indentation and Ctrl+Enter run inside the editor.
+    codeEl.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeEl.selectionStart;
+        const end = codeEl.selectionEnd;
+        codeEl.value = codeEl.value.slice(0, start) + "    " + codeEl.value.slice(end);
+        codeEl.selectionStart = codeEl.selectionEnd = start + 4;
+        updateGutter();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runCode();
+      }
+    });
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        Object.entries(tabPanels).forEach(([key, panel]) => {
+          panel.classList.toggle("hidden", key !== btn.dataset.tab);
+        });
+      });
+    });
+
+    function switchToConsoleTab() {
+      tabButtons.find((b) => b.dataset.tab === "console").click();
+    }
+
+    function jumpToLine(line) {
+      if (!line || line < 1) return;
+      const lines = codeEl.value.split("\n");
+      let offset = 0;
+      for (let i = 0; i < Math.min(line - 1, lines.length); i++) {
+        offset += lines[i].length + 1;
+      }
+      codeEl.focus();
+      codeEl.setSelectionRange(offset, offset + (lines[line - 1] || "").length);
+    }
+
+    async function loadSamples() {
+      const res = await fetch("/api/samples");
+      const data = await res.json();
+      samplesData = data.samples || [];
+      presetSelect.innerHTML = samplesData
+        .map((s, idx) => `<option value="${idx}">${escapeHtml(s.label)}</option>`)
+        .join("");
+      if (samplesData.length > 0) {
+        codeEl.value = samplesData[0].code;
+        stdinEl.value = samplesData[0].stdin || "";
+        updateGutter();
+        runCode();
+      }
+    }
+
+    presetSelect.addEventListener("change", () => {
+      const sample = samplesData[Number(presetSelect.value)];
+      if (!sample) return;
+      errorLines.clear();
+      codeEl.value = sample.code;
+      stdinEl.value = sample.stdin || "";
+      updateGutter();
+      runCode();
+    });
+
+    async function runCode() {
+      statusBar.className = "status-bar";
+      statusBar.textContent = "Compiling and running...";
+      errorLines.clear();
+
+      const res = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: codeEl.value,
+          stdin: stdinEl.value,
+          optimize: optimizeToggle.checked,
+          num_registers: Number(regsSelect.value),
+        }),
+      });
+      const data = await res.json();
+
+      // Console & Errors Tab
+      if (data.ok) {
+        statusBar.className = "status-bar ok";
+        statusBar.textContent = `Success • ${data.outputs.length} output line(s) • TAC: ${data.raw_tac_count} -> ${data.opt_tac_count} • ASM Cost: ${data.total_cost} • VM Steps: ${data.vm_steps}`;
+        if (data.outputs.length === 0) {
+          tabPanels.console.innerHTML = `<div class="empty-msg">Program finished with no SHOW output.</div>`;
+        } else {
+          tabPanels.console.innerHTML = data.outputs
+            .map((line) => `<div class="output-line">&gt; ${escapeHtml(line)}</div>`)
+            .join("");
+        }
+      } else {
+        const errs = data.errors || [];
+        errs.forEach((e) => { if (e.line > 0) errorLines.add(e.line); });
+        statusBar.className = "status-bar err";
+        statusBar.textContent = `${errs[0]?.phase || "Error"} (${errs.length} issue${errs.length === 1 ? "" : "s"})`;
+        tabPanels.console.innerHTML = errs
+          .map((e) => {
+            const loc = e.line > 0 ? `Line ${e.line}, Col ${e.col}` : "Runtime";
+            return `
+              <div class="error-card" onclick="jumpToLine(${e.line})">
+                <div class="err-head">[${escapeHtml(e.phase)}] ${loc}</div>
+                <div class="err-msg">${escapeHtml(e.message)}</div>
+              </div>
+            `;
+          })
+          .join("");
+        switchToConsoleTab();
+      }
+      updateGutter();
+
+      // Tokens Tab
+      if (data.tokens && data.tokens.length > 0) {
+        const rows = data.tokens
+          .map((t, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(t.type)}</td><td>${escapeHtml(t.lexeme)}</td><td>${t.line}:${t.col}</td></tr>`)
+          .join("");
+        tabPanels.tokens.innerHTML = `<table><thead><tr><th>#</th><th>Token</th><th>Lexeme</th><th>Line:Col</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else {
+        tabPanels.tokens.innerHTML = `<div class="empty-msg">No tokens produced.</div>`;
+      }
+
+      // AST Tab
+      tabPanels.ast.innerHTML = data.ast
+        ? `<pre class="code-view">${escapeHtml(data.ast)}</pre>`
+        : `<div class="empty-msg">AST unavailable until lexical and syntax errors are fixed.</div>`;
+
+      // TAC Tab
+      if (data.raw_tac) {
+        tabPanels.tac.innerHTML = `
+          <div class="split-tac">
+            <div class="tac-card">
+              <h3>Original TAC (${data.raw_tac_count} instr)</h3>
+              <pre class="code-view">${escapeHtml(data.raw_tac)}</pre>
+            </div>
+            <div class="tac-card">
+              <h3>${optimizeToggle.checked ? "Optimized" : "Active"} TAC (${data.opt_tac_count} instr)</h3>
+              <pre class="code-view">${escapeHtml(data.opt_tac)}</pre>
+            </div>
+          </div>
+        `;
+      } else {
+        tabPanels.tac.innerHTML = `<div class="empty-msg">TAC unavailable until semantic analysis passes.</div>`;
+      }
+
+      // Assembly Tab
+      tabPanels.asm.innerHTML = data.assembly
+        ? `<div class="empty-msg" style="margin-bottom:8px;">Instructions: <strong>${data.asm_count}</strong> • Total Cost: <strong>${data.total_cost}</strong></div><pre class="code-view">${escapeHtml(data.assembly)}</pre>`
+        : `<div class="empty-msg">Target assembly unavailable until earlier phases succeed.</div>`;
+    }
+
+    runBtn.addEventListener("click", runCode);
+    loadSamples();
+  </script>
+</body>
+</html>

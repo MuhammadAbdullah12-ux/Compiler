@@ -6,6 +6,18 @@ A complete 7-phase compiler and register-based virtual machine for the **ClearBl
 
 ## Quick Start
 
+### Option 1: ClearBlock Studio (Browser IDE — Best for Live Demos)
+
+Launch the interactive ClearBlock web playground (write code, supply `INPUT`, see live outputs or line/column errors, and inspect Tokens, AST, TAC, and Target Assembly):
+
+```powershell
+python studio.py
+```
+
+*(Opens `http://127.0.0.1:8000` in your browser automatically.)*
+
+### Option 2: Command Line
+
 Run the main ClearBlock test program end-to-end (prints `High` and `Correct`):
 
 ```powershell

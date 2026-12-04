@@ -6,7 +6,7 @@
 
 - **Language:** Python 3 (standard library only — no third-party packages or parser generators such as Flex/Bison/PLY are required to run ClearBlock).
 - **Python Standard Library Modules Used:**
-  - `argparse`, `dataclasses`, `enum`, `json`, `pathlib`, `re`, `subprocess`, `sys`, `typing`, `unittest`.
+  - `argparse`, `dataclasses`, `enum`, `http.server`, `json`, `pathlib`, `re`, `subprocess`, `sys`, `typing`, `unittest`, `webbrowser`.
 - **Outside Code:** None. All 7 compiler phases, parsing theory demos, and the virtual machine were written specifically for ClearBlock.
 
 ---
