@@ -1,0 +1,5 @@
+// Invalid Lexical Test: unterminated string literal on line 4
+
+BEGIN UnclosedStringTest
+    SHOW "Hello ClearBlock;
+END

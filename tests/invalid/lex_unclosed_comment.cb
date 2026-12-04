@@ -1,0 +1,6 @@
+// Invalid Lexical Test: unterminated block comment starting on line 4
+
+BEGIN UnclosedCommentTest
+    /* This comment never closes
+    NUM x := 1;
+END

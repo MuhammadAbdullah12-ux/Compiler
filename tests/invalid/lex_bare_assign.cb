@@ -1,0 +1,5 @@
+// Invalid Lexical Test: bare '=' instead of ':=' or '==' on line 4
+
+BEGIN BareAssignTest
+    NUM x = 10;
+END

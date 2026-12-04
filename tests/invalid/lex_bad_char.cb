@@ -1,0 +1,6 @@
+// Invalid Lexical Test: unknown character '@' on line 5
+
+BEGIN BadCharTest
+    NUM x := 10;
+    NUM y := x @ 2;
+END
