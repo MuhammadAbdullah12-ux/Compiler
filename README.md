@@ -35,6 +35,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 - **Day 10 Complete (Phase 5 — Three-Address Code):** Implemented full TAC lowering (short-circuit logic, arrays, functions, loops, `WHEN`, `CHOOSE`, I/O) in [tac.py](tac.py) and added `tests/test_tac.py`.
 - **Day 11 Complete (Phase 6a — Basic Blocks, CFG & Local Optimization):** Implemented leader detection, CFG construction, constant folding/propagation, copy propagation, and local DAG CSE in [optimizer.py](optimizer.py), plus `tests/test_optimizer_day11.py`.
 - **Day 12 Complete (Phase 6b — Global, Loop & Peephole Optimization):** Added liveness/DCE, global constant propagation, dominator-based LICM, strength reduction, and peephole cleanup in [optimizer.py](optimizer.py), before/after guide in `docs/optimizations.md`, and `tests/test_optimizer_day12.py`.
+- **Day 13 Complete (Phase 7 — Codegen, VM & Full Pipeline):** Implemented register allocation with spilling and cost model in [codegen.py](codegen.py), register VM in [vm.py](vm.py), end-to-end driver in [main.py](main.py), and `tests/test_codegen_vm.py`.
 
 ## Acknowledgements
 

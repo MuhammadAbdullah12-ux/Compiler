@@ -14,3 +14,4 @@ Contains sample ClearBlock programs and automated tests for every compiler phase
 - `test_tac.py` — Three-address code generation tests across all constructs (`tac.py`)
 - `test_optimizer_day11.py` — Basic blocks, CFG, and local optimization tests (`optimizer.py`)
 - `test_optimizer_day12.py` — Liveness, global constants, LICM, strength reduction, and peephole tests (`optimizer.py`)
+- `test_codegen_vm.py` — End-to-end target codegen, spilling, cost model, and VM execution tests (`codegen.py`, `vm.py`, `main.py`)
