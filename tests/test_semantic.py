@@ -1,9 +1,10 @@
 """
-Unit Tests for Phase 4 — Semantic Analyzer (`tests/test_semantic.py`)
+Unit Tests for Phase 4 — Semantic Analyzer, Annotated AST, & Expression DAG
+(`tests/test_semantic.py`)
 
-Verifies scoped symbol tables (function entry/exit), NUM->DEC widening,
-+ operator overloading, all 5 valid sample programs, and all 8 invalid
-semantic programs (`tests/invalid/sem_01..sem_08`).
+Verifies scoped symbol tables, NUM->DEC widening, + overloading, all 5 valid
+samples, all 8 invalid semantic programs (`sem_01..sem_08`), annotated AST
+output, and value-numbering DAG sharing.
 """
 
 from pathlib import Path
@@ -14,11 +15,18 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from semantic import SemanticErrorGroup, analyze_source  # noqa: E402
+from parser import parse_expression  # noqa: E402
+from semantic import (  # noqa: E402
+    SemanticErrorGroup,
+    analyze_source,
+    build_expr_dag,
+    count_ast_expr_nodes,
+    format_annotated_ast,
+)
 
 
 class TestSemantic(unittest.TestCase):
-    """Test suite for ClearBlock's semantic analyzer."""
+    """Tests for semantic validation, type rules, annotated ASTs, and DAGs."""
 
     def test_all_valid_samples_pass_semantic_analysis(self) -> None:
         sample_files = sorted((ROOT_DIR / "tests" / "samples").glob("*.cb"))
@@ -28,7 +36,6 @@ class TestSemantic(unittest.TestCase):
             self.assertGreater(len(result.expr_types), 0, msg=path.name)
 
     def test_function_scope_entry_and_exit_isolation(self) -> None:
-        # 'secret' is local to helper and must not be visible in BEGIN ... END.
         src = """
         FUNC NUM helper(NUM p)
             NUM secret := p + 1;
@@ -101,6 +108,26 @@ class TestSemantic(unittest.TestCase):
         with self.assertRaises(SemanticErrorGroup) as ctx2:
             analyze_source(missing_ret)
         self.assertIn("may exit without a RETURN", str(ctx2.exception))
+
+    def test_dag_shares_repeated_subexpressions_and_respects_order(self) -> None:
+        expr = parse_expression("a + a * (b - c) + (b - c) * d")
+        dag, root = build_expr_dag(expr)
+        self.assertEqual(count_ast_expr_nodes(expr), 13)
+        self.assertEqual(len(dag.nodes), 9)
+        self.assertEqual(root, 8)
+        self.assertIn("unique nodes: 9", dag.format_dag(root))
+
+        expr2 = parse_expression("(a - b) + (b - a)")
+        dag2, _ = build_expr_dag(expr2)
+        self.assertEqual(len(dag2.nodes), 5)
+
+    def test_annotated_ast_shows_synthesized_types(self) -> None:
+        src = (ROOT_DIR / "tests" / "samples" / "01_main_test.cb").read_text(encoding="utf-8")
+        res = analyze_source(src)
+        annotated = format_annotated_ast(res.program, res.expr_types)
+        self.assertIn("[type=NUM]", annotated)
+        self.assertIn("[type=FLAG]", annotated)
+        self.assertIn("[type=TEXT]", annotated)
 
 
 if __name__ == "__main__":

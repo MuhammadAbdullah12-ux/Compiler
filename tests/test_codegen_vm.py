@@ -1,9 +1,12 @@
 """
-End-to-End Tests for Phase 7 — Codegen, Register Spilling, Cost Model & VM
-(`tests/test_codegen_vm.py`)
+End-to-End Tests for Phase 7 & CLI Pipeline (`tests/test_codegen_vm.py`)
+
+Verifies instruction cost calculation, register spilling, end-to-end execution
+of all 5 valid sample programs, runtime errors, and CLI entry points across all phases.
 """
 
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -16,8 +19,20 @@ from main import compile_and_run  # noqa: E402
 from vm import VMRuntimeError  # noqa: E402
 
 
+def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, *args],
+        cwd=ROOT_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
 class TestCodegenAndVM(unittest.TestCase):
-    """End-to-end compilation and execution tests from ClearBlock source to VM output."""
+    """End-to-end compilation and VM execution tests."""
 
     def test_instruction_cost_formula(self) -> None:
         self.assertEqual(TargetInstr("LABEL", ("L0",)).cost(), 0)
@@ -62,7 +77,6 @@ class TestCodegenAndVM(unittest.TestCase):
         self.assertEqual(res5.outputs, ["19", "11.0"])
 
     def test_register_spilling_with_four_registers(self) -> None:
-        # Force high register pressure with 6 live variables across 4 registers.
         src = """
         BEGIN SpillTest
             NUM a := 0;
@@ -110,6 +124,48 @@ class TestCodegenAndVM(unittest.TestCase):
         """
         with self.assertRaises(VMRuntimeError):
             compile_and_run(src, input_values=["0"], echo_output=False)
+
+
+class TestEndToEndCLI(unittest.TestCase):
+    """Subprocess CLI smoke tests for all 7 phases."""
+
+    def test_main_cli_runs_main_test_with_flags(self) -> None:
+        res = _run_cli("main.py", "tests/samples/01_main_test.cb", "--show-tac", "--show-asm", "--regs", "4")
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertIn("High", res.stdout)
+        self.assertIn("Correct", res.stdout)
+        self.assertIn("=== TAC ===", res.stdout)
+        self.assertIn("=== Target Assembly", res.stdout)
+
+    def test_phase_clis_succeed_on_valid_inputs(self) -> None:
+        commands = [
+            ("lexer.py", "tests/samples/01_main_test.cb"),
+            ("parser.py", "tests/samples/01_main_test.cb"),
+            ("parsing_demos.py", "--ll1"),
+            ("parsing_demos.py", "--prec", "a + b * c"),
+            ("parsing_demos.py", "--lr"),
+            ("semantic.py", "tests/samples/01_main_test.cb"),
+            ("semantic.py", "--annotate", "tests/samples/01_main_test.cb"),
+            ("semantic.py", "--dag", "a + a * (b - c) + (b - c) * d"),
+            ("tac.py", "tests/samples/01_main_test.cb"),
+            ("optimizer.py", "--cfg", "tests/samples/01_main_test.cb"),
+            ("optimizer.py", "--compare", "tests/samples/01_main_test.cb"),
+            ("codegen.py", "tests/samples/01_main_test.cb"),
+        ]
+        for cmd in commands:
+            res = _run_cli(*cmd)
+            self.assertEqual(res.returncode, 0, msg=f"{cmd} failed: {res.stderr}")
+
+    def test_invalid_inputs_exit_nonzero_with_diagnostics(self) -> None:
+        bad_cases = [
+            ("lexer.py", "tests/invalid/lex_bad_char.cb"),
+            ("parser.py", "tests/invalid/syn_multi_errors.cb"),
+            ("semantic.py", "tests/invalid/sem_03_narrowing_type.cb"),
+        ]
+        for cmd in bad_cases:
+            res = _run_cli(*cmd)
+            self.assertNotEqual(res.returncode, 0, msg=f"Expected non-zero for {cmd}")
+            self.assertTrue(res.stderr.strip(), msg=f"Expected stderr diagnostic for {cmd}")
 
 
 if __name__ == "__main__":

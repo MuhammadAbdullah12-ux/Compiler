@@ -3,7 +3,7 @@
 ## Key Takeaways
 - Verified the complete 7-phase ClearBlock compiler end-to-end from `.cb` source files through `vm.py` execution.
 - Consolidated documentation into `docs/report.md`, `docs/acknowledgements.md`, `docs/mock_viva.md`, and the upgraded root `README.md`.
-- Added subprocess CLI integration tests (`tests/test_end_to_end_cli.py`) exercising every module CLI and invalid-program diagnostics.
+- Added subprocess CLI integration tests (`tests/test_codegen_vm.py`) exercising every module CLI and invalid-program diagnostics.
 
 ## Submission Checklist Review
 - [x] Language specification and BNF grammar (`docs/language_spec.md`, `docs/grammar.md`)
@@ -16,4 +16,4 @@
 - [x] Written record of the teacher's changes (`docs/acknowledgements.md`)
 
 ## AI Assistance Log (Day 14)
-- Used AI assistant to assemble `docs/report.md`, `docs/acknowledgements.md`, `docs/mock_viva.md`, `README.md`, and `tests/test_end_to_end_cli.py`.
+- Used AI assistant to assemble `docs/report.md`, `docs/acknowledgements.md`, `docs/mock_viva.md`, `README.md`, and consolidate `tests/`.

@@ -1,6 +1,8 @@
 """
-Unit Tests for Day 6 — FIRST, FOLLOW, LL(1) Table, & Operator Precedence
-(`tests/test_parsing_demos_day6.py`)
+Unit Tests for Parsing Theory Demos (`tests/test_parsing_demos.py`)
+
+Covers FIRST/FOLLOW, LL(1) table and simulator, operator-precedence parsing,
+and LR(0), SLR(1), CLR(1), and LALR(1) conflict/state-count demos.
 """
 
 from pathlib import Path
@@ -15,17 +17,24 @@ from ast_nodes import BinaryOp, Literal, VarRef  # noqa: E402
 from parsing_demos import (  # noqa: E402
     CLEARBLOCK_EXPR_GRAMMAR,
     EPSILON,
+    LR_ARITH_GRAMMAR,
+    LR_ASSIGN_GRAMMAR,
     Grammar,
+    build_clr1_table,
+    build_lalr1_table,
     build_ll1_table,
+    build_lr0_table,
+    build_slr1_table,
     compute_first,
     compute_follow,
     ll1_parse,
+    lr_parse,
     operator_precedence_parse,
 )
 
 
-class TestParsingDemosDay6(unittest.TestCase):
-    """Test suite for Day 6 LL(1) and operator-precedence demos."""
+class TestLL1AndPrecedence(unittest.TestCase):
+    """Tests for FIRST/FOLLOW, LL(1), and operator-precedence parsing."""
 
     def test_first_and_follow_clearblock_expr(self) -> None:
         first = compute_first(CLEARBLOCK_EXPR_GRAMMAR)
@@ -44,7 +53,7 @@ class TestParsingDemosDay6(unittest.TestCase):
         _, conflicts = build_ll1_table(CLEARBLOCK_EXPR_GRAMMAR)
         self.assertEqual(conflicts, [])
 
-    def test_ll1_detects_conflict_on_left_factored_needed_grammar(self) -> None:
+    def test_ll1_detects_conflict_on_non_factored_grammar(self) -> None:
         ambiguous = Grammar(
             start_symbol="S",
             productions={"S": [("a", "b"), ("a", "c")]},
@@ -91,6 +100,47 @@ class TestParsingDemosDay6(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             operator_precedence_parse("()")
+
+
+class TestLRParsers(unittest.TestCase):
+    """Tests for LR(0), SLR(1), CLR(1), and LALR(1) tables and conflicts."""
+
+    def test_arith_grammar_lr0_conflict_resolved_by_slr1(self) -> None:
+        lr0 = build_lr0_table(LR_ARITH_GRAMMAR)
+        slr1 = build_slr1_table(LR_ARITH_GRAMMAR)
+
+        self.assertGreater(len(lr0.conflicts), 0)
+        self.assertEqual(slr1.conflicts, [])
+
+        trace = lr_parse(slr1, ["id", "+", "id", "*", "id"])
+        self.assertEqual(trace[-1][2], "accept")
+
+    def test_assign_grammar_slr1_conflict_resolved_by_clr1_and_lalr1(self) -> None:
+        slr1 = build_slr1_table(LR_ASSIGN_GRAMMAR)
+        clr1 = build_clr1_table(LR_ASSIGN_GRAMMAR)
+        lalr1 = build_lalr1_table(LR_ASSIGN_GRAMMAR)
+
+        self.assertEqual(len(slr1.conflicts), 1)
+        self.assertIn("on '='", slr1.conflicts[0])
+
+        self.assertEqual(clr1.conflicts, [])
+        self.assertEqual(lalr1.conflicts, [])
+
+        # LALR(1) merges identical LR(0) cores, keeping SLR(1)/LR(0)'s small state count.
+        self.assertEqual(len(lalr1.states), len(slr1.states))
+        self.assertLess(len(lalr1.states), len(clr1.states))
+
+    def test_lr_parse_accepts_and_rejects(self) -> None:
+        lalr1 = build_lalr1_table(LR_ASSIGN_GRAMMAR)
+
+        t1 = lr_parse(lalr1, ["*", "id", "=", "id"])
+        self.assertEqual(t1[-1][2], "accept")
+
+        t2 = lr_parse(lalr1, ["id"])
+        self.assertEqual(t2[-1][2], "accept")
+
+        with self.assertRaises(ValueError):
+            lr_parse(lalr1, ["=", "id"])
 
 
 if __name__ == "__main__":
