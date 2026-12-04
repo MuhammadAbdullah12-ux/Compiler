@@ -28,6 +28,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 - **Day 3 Complete (Phase 2 — Lexical Analyzer):** Implemented two-buffer sentinel scanner and DFA lexer in [lexer.py](lexer.py), regex/DFA docs, invalid lexical samples, and `tests/test_lexer.py`.
 - **Day 4 Complete (Phase 3a — AST & Expressions/Declarations):** Defined AST dataclasses and `format_ast()` in [ast_nodes.py](ast_nodes.py), implemented 8-level precedence expressions and scalar/array declarations in [parser.py](parser.py), and added `tests/test_parser_day4.py`.
 - **Day 5 Complete (Phase 3b — Full Parser & Error Recovery):** Added statement, array, control-flow, function, and program parsing with panic-mode recovery in [parser.py](parser.py), invalid syntax samples, and `tests/test_parser.py`.
+- **Day 6 Complete (Parsing Theory — LL(1) & Operator Precedence):** Implemented `FIRST`/`FOLLOW`, LL(1) predictive table + simulator, and operator-precedence parser in [parsing_demos.py](parsing_demos.py), documented in `docs/ll1_and_precedence.md`.
 
 ## Acknowledgements
 

@@ -9,4 +9,5 @@ Holds design documents, formal specifications, diagrams, and daily study notes f
 - [derivations_and_chomsky.md](derivations_and_chomsky.md) — Leftmost derivations, parse trees, and Chomsky table (Day 2)
 - [architecture.md](architecture.md) — 7-phase compiler architecture flowchart and module contracts (Day 2)
 - [lexer_design.md](lexer_design.md) — Token regexes, DFA state diagrams, and sentinel buffering (Day 3)
-- `dayXX_notes.md` — Daily revision summaries ([Day 1](day01_notes.md), [Day 2](day02_notes.md), [Day 3](day03_notes.md), [Day 4](day04_notes.md), [Day 5](day05_notes.md)) and AI logs
+- [ll1_and_precedence.md](ll1_and_precedence.md) — Hand-computed FIRST/FOLLOW, LL(1) table, and precedence matrix (Day 6)
+- `dayXX_notes.md` — Daily revision summaries ([Day 1](day01_notes.md), [Day 2](day02_notes.md), [Day 3](day03_notes.md), [Day 4](day04_notes.md), [Day 5](day05_notes.md), [Day 6](day06_notes.md)) and AI logs
