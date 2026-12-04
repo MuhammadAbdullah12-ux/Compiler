@@ -33,6 +33,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 - **Day 8 Complete (Phase 4 — Semantic Analyzer):** Implemented scoped symbol tables, `NUM -> DEC` widening, `+` overloading, array/function/return checks in [semantic.py](semantic.py), 8 bad semantic `.cb` samples, and `tests/test_semantic.py`.
 - **Day 9 Complete (Phase 4 Theory — SDD/SDT & DAGs):** Documented SDD/SDT and annotated trees (`docs/sdd_sdt.md`, `docs/annotated_tree.md`), added `ExprDAG` and `format_annotated_ast()` to [semantic.py](semantic.py), and added `tests/test_dag_day9.py`.
 - **Day 10 Complete (Phase 5 — Three-Address Code):** Implemented full TAC lowering (short-circuit logic, arrays, functions, loops, `WHEN`, `CHOOSE`, I/O) in [tac.py](tac.py) and added `tests/test_tac.py`.
+- **Day 11 Complete (Phase 6a — Basic Blocks, CFG & Local Optimization):** Implemented leader detection, CFG construction, constant folding/propagation, copy propagation, and local DAG CSE in [optimizer.py](optimizer.py), plus `tests/test_optimizer_day11.py`.
 
 ## Acknowledgements
 

@@ -12,3 +12,4 @@ Contains sample ClearBlock programs and automated tests for every compiler phase
 - `test_semantic.py` — Scoped symbol table, type rules, and 8 invalid semantic tests (`semantic.py`)
 - `test_dag_day9.py` — Expression DAG sharing and annotated AST tests (`semantic.py`)
 - `test_tac.py` — Three-address code generation tests across all constructs (`tac.py`)
+- `test_optimizer_day11.py` — Basic blocks, CFG, and local optimization tests (`optimizer.py`)
