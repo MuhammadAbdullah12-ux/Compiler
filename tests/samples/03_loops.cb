@@ -1,0 +1,26 @@
+// Sample 03: Loop Constructs
+// Exercises: FOR (with explicit STEP), WHILE, and DO-DOWHILE loops.
+
+BEGIN LoopDemo
+    NUM i;
+    NUM sum := 0;
+    NUM counter := 3;
+
+    // Counted loop stepping by 2: 0 + 2 + 4 + 6 = 12
+    FOR i := 0 TO 6 STEP 2 DO
+        sum := sum + i;
+    ENDFOR
+    SHOW sum;
+
+    // Pre-test WHILE loop
+    WHILE (counter > 0) DO
+        SHOW counter;
+        counter := counter - 1;
+    ENDWHILE
+
+    // Post-test DO-DOWHILE loop (runs at least once even if condition is false)
+    DO
+        SHOW counter;
+        counter := counter + 1;
+    DOWHILE (counter < 1);
+END

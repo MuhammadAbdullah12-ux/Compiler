@@ -1,0 +1,30 @@
+# ClearBlock Compiler
+
+A 7-phase compiler and register-based virtual machine for the **ClearBlock** programming language, written in Python 3.
+
+## Compilation Pipeline
+
+| Phase | Module(s) | Responsibility |
+| :--- | :--- | :--- |
+| 1 & 2 | [lexer.py](lexer.py) | Tokenizes `.cb` source files and reports lexical errors |
+| 2 & 3 | [parser.py](parser.py), [ast_nodes.py](ast_nodes.py) | Recursive descent parser, AST construction, panic-mode recovery |
+| 3 (Theory) | [parsing_demos.py](parsing_demos.py) | FIRST/FOLLOW sets, LL(1) table, LR(0)/SLR(1)/LALR(1) demos |
+| 4 | [semantic.py](semantic.py) | Scoped symbol table, declare-before-use, type & signature checks |
+| 5 | [tac.py](tac.py) | Lowers AST to Three-Address Code (TAC) with labels & short-circuiting |
+| 6 | [optimizer.py](optimizer.py) | Basic blocks, CFG, local & global optimizations, peephole pass |
+| 7 | [codegen.py](codegen.py), [vm.py](vm.py) | Target register-machine code generation and VM execution |
+| Driver | [main.py](main.py) | CLI entry point running all phases end-to-end |
+
+## Repository Layout
+
+- `docs/` — Frozen [language_spec.md](docs/language_spec.md), [tokens.md](docs/tokens.md), grammar/diagram notes, and daily study logs
+- `tests/` — Valid sample programs (`tests/samples/`) and invalid test cases (`tests/invalid/`)
+- Root `.py` modules — Compiler phase implementations (built step-by-step across the 14-day schedule)
+
+## Status
+
+- **Day 1 Complete (Docs & Samples):** Repository initialized, ClearBlock language frozen, token contract documented, and 5 valid `.cb` sample programs added.
+
+## Acknowledgements
+
+All outside tools, libraries, and AI assistance used during development are logged daily in `docs/dayXX_notes.md` for transparency and viva review.

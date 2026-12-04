@@ -1,0 +1,33 @@
+// Sample 05: Functions and 0-Indexed Arrays
+// Exercises: multiple FUNC definitions before BEGIN, parameters, RETURN, array updates.
+
+FUNC NUM maxOfTwo(NUM x, NUM y)
+    WHEN (x >= y) THEN
+        RETURN x;
+    OTHERWISE
+        RETURN y;
+    ENDWHEN
+ENDFUNC
+
+FUNC DEC averageFour(NUM v0, NUM v1, NUM v2, NUM v3)
+    DEC sum := v0 + v1 + v2 + v3;
+    RETURN sum / 4.0;
+ENDFUNC
+
+BEGIN FunctionsAndArrays
+    NUM nums[4] := [5, 12, 8, 3];
+    NUM best;
+    DEC avg;
+
+    // Update element at index 3 (0-indexed: 0..3)
+    nums[3] := 19;
+
+    best := maxOfTwo(nums[0], nums[1]);
+    best := maxOfTwo(best, nums[2]);
+    best := maxOfTwo(best, nums[3]);
+
+    avg := averageFour(nums[0], nums[1], nums[2], nums[3]);
+
+    SHOW best;
+    SHOW avg;
+END

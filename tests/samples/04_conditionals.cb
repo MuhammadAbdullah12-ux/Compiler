@@ -1,0 +1,29 @@
+// Sample 04: Conditional Statements & Logical Operators
+// Exercises: WHEN/OTHERWISE, nested WHEN, AND/OR/NOT, and CHOOSE/OPTION/DEFAULT.
+
+BEGIN ConditionalsDemo
+    NUM score := 85;
+    FLAG hasBonus := TRUE;
+    CHAR tier := 'B';
+
+    /* Check honor eligibility using AND, OR, NOT and relational comparisons */
+    WHEN (score >= 80 AND (hasBonus OR NOT FALSE)) THEN
+        WHEN (score >= 90) THEN
+            SHOW "Distinction";
+        OTHERWISE
+            SHOW "Merit";
+        ENDWHEN
+    OTHERWISE
+        SHOW "Standard";
+    ENDWHEN
+
+    // Multi-way branch with no fall-through
+    CHOOSE (tier)
+        OPTION 'A':
+            SHOW "Excellent";
+        OPTION 'B':
+            SHOW "Good";
+        DEFAULT:
+            SHOW "Needs improvement";
+    ENDCHOOSE
+END

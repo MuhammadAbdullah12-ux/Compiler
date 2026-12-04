@@ -1,0 +1,23 @@
+// Sample 02: Data Types, Implicit Widening, TEXT Concatenation, and I/O
+// Exercises: NUM, DEC, CHAR, TEXT, FLAG, NUM->DEC widening, '+' overloading, INPUT, SHOW.
+
+BEGIN TypesAndIO
+    NUM count := 4;
+    DEC bonus := 1.5;
+    DEC totalScore;
+    CHAR grade := 'A';
+    TEXT label := "Final score: ";
+    FLAG passed := TRUE;
+
+    // NUM widens automatically to DEC in mixed arithmetic
+    totalScore := count + bonus;
+
+    SHOW label + "computed";
+    SHOW totalScore;
+    SHOW grade;
+    SHOW passed;
+
+    // Read a new integer value from the user and display it
+    INPUT count;
+    SHOW count;
+END

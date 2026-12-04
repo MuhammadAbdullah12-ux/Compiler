@@ -1,0 +1,32 @@
+// Sample 01: Main ClearBlock Integration Test
+// Exercises: FUNC, 0-indexed array, FOR loop, WHEN/OTHERWISE, CHOOSE, and DO-DOWHILE.
+
+FUNC NUM square(NUM n)
+    RETURN n * n;
+ENDFUNC
+
+BEGIN ClearBlock
+    NUM a[3] := [1, 2, 3];
+    NUM total := 0;
+    NUM i;
+
+    // Sum squares of array elements: 1^2 + 2^2 + 3^2 = 14
+    FOR i := 0 TO 2 DO
+        total := total + square(a[i]);
+    ENDFOR
+
+    WHEN (total >= 10 AND NOT FALSE) THEN
+        SHOW "High";
+    OTHERWISE
+        SHOW "Low";
+    ENDWHEN
+
+    CHOOSE (total)
+        OPTION 14: SHOW "Correct";
+        DEFAULT: SHOW "Check again";
+    ENDCHOOSE
+
+    DO
+        total := total - 1;
+    DOWHILE (total > 0);
+END
