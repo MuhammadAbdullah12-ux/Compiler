@@ -31,6 +31,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 - **Day 6 Complete (Parsing Theory — LL(1) & Operator Precedence):** Implemented `FIRST`/`FOLLOW`, LL(1) predictive table + simulator, and operator-precedence parser in [parsing_demos.py](parsing_demos.py), documented in `docs/ll1_and_precedence.md`.
 - **Day 7 Complete (Phase 3 Theory — Bottom-Up LR Parsers):** Added LR(0), SLR(1), CLR(1), and LALR(1) item-set builders, conflict demos, and shift-reduce tracer in [parsing_demos.py](parsing_demos.py), documented in `docs/lr_parsing.md`.
 - **Day 8 Complete (Phase 4 — Semantic Analyzer):** Implemented scoped symbol tables, `NUM -> DEC` widening, `+` overloading, array/function/return checks in [semantic.py](semantic.py), 8 bad semantic `.cb` samples, and `tests/test_semantic.py`.
+- **Day 9 Complete (Phase 4 Theory — SDD/SDT & DAGs):** Documented SDD/SDT and annotated trees (`docs/sdd_sdt.md`, `docs/annotated_tree.md`), added `ExprDAG` and `format_annotated_ast()` to [semantic.py](semantic.py), and added `tests/test_dag_day9.py`.
 
 ## Acknowledgements
 

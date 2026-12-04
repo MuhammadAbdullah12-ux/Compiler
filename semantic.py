@@ -17,6 +17,7 @@ Pipeline:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from ast_nodes import (
     ArrayAccess,
@@ -42,6 +43,7 @@ from ast_nodes import (
     VarRef,
     WhenStmt,
     WhileStmt,
+    format_ast,
 )
 from lexer import tokenize
 from parser import Parser
@@ -637,6 +639,103 @@ class SemanticAnalyzer:
         return ERROR_TYPE
 
 
+# ---------------------------------------------------------------------------
+# Day 9: Annotated AST Printer & Value-Numbering Expression DAG
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DAGNode:
+    """Unique node inside an expression Directed Acyclic Graph (DAG)."""
+
+    node_id: int
+    op: str
+    value: Any = None
+    children: tuple[int, ...] = ()
+
+
+class ExprDAG:
+    """Value-numbering DAG builder that shares identical subexpressions."""
+
+    def __init__(self) -> None:
+        self.nodes: list[DAGNode] = []
+        self._key_to_id: dict[tuple[Any, ...], int] = {}
+
+    def _intern(self, key: tuple[Any, ...], op: str, value: Any = None, children: tuple[int, ...] = ()) -> int:
+        if key in self._key_to_id:
+            return self._key_to_id[key]
+        node_id = len(self.nodes)
+        self.nodes.append(DAGNode(node_id=node_id, op=op, value=value, children=children))
+        self._key_to_id[key] = node_id
+        return node_id
+
+    def add_expr(self, expr: Expr) -> int:
+        """Insert `expr` into the DAG, returning its shared integer node ID."""
+        if isinstance(expr, Literal):
+            return self._intern(("LIT", expr.literal_type, expr.value), "LIT", expr.value)
+        if isinstance(expr, VarRef):
+            return self._intern(("VAR", expr.name), "VAR", expr.name)
+        if isinstance(expr, ArrayAccess):
+            idx_id = self.add_expr(expr.index)
+            return self._intern(("INDEX", expr.name, idx_id), "INDEX", expr.name, (idx_id,))
+        if isinstance(expr, CallExpr):
+            arg_ids = tuple(self.add_expr(arg) for arg in expr.args)
+            return self._intern(("CALL", expr.name, arg_ids), "CALL", expr.name, arg_ids)
+        if isinstance(expr, UnaryOp):
+            operand_id = self.add_expr(expr.operand)
+            return self._intern(("UNARY", expr.op, operand_id), expr.op, None, (operand_id,))
+        if isinstance(expr, BinaryOp):
+            left_id = self.add_expr(expr.left)
+            right_id = self.add_expr(expr.right)
+            return self._intern(("BIN", expr.op, left_id, right_id), expr.op, None, (left_id, right_id))
+        raise TypeError(f"Unsupported expression node for DAG: {type(expr).__name__}")
+
+    def format_dag(self, root_id: int | None = None) -> str:
+        """Return a readable table of deduplicated DAG nodes and child references."""
+        lines: list[str] = []
+        for node in self.nodes:
+            if node.children:
+                refs = ", ".join(f"n{cid}" for cid in node.children)
+                label = f"{node.op} {node.value!r}" if node.value is not None else node.op
+                lines.append(f"n{node.node_id}: {label} ({refs})")
+            else:
+                lines.append(f"n{node.node_id}: {node.op} {node.value!r}")
+        if root_id is not None:
+            lines.append(f"root -> n{root_id} (unique nodes: {len(self.nodes)})")
+        return "\n".join(lines)
+
+
+def count_ast_expr_nodes(expr: Expr) -> int:
+    """Count total AST nodes in an expression tree (before DAG sharing)."""
+    if isinstance(expr, (Literal, VarRef)):
+        return 1
+    if isinstance(expr, ArrayAccess):
+        return 1 + count_ast_expr_nodes(expr.index)
+    if isinstance(expr, CallExpr):
+        return 1 + sum(count_ast_expr_nodes(a) for a in expr.args)
+    if isinstance(expr, UnaryOp):
+        return 1 + count_ast_expr_nodes(expr.operand)
+    if isinstance(expr, BinaryOp):
+        return 1 + count_ast_expr_nodes(expr.left) + count_ast_expr_nodes(expr.right)
+    return 1
+
+
+def build_expr_dag(expr: Expr) -> tuple[ExprDAG, int]:
+    """Build a value-numbered DAG for `expr` and return `(dag, root_id)`."""
+    dag = ExprDAG()
+    root_id = dag.add_expr(expr)
+    return dag, root_id
+
+
+def format_annotated_ast(node: Any, expr_types: dict[int, str], indent: int = 0) -> str:
+    """Format an AST node showing synthesized semantic `[type=...]` annotations."""
+    return format_ast(
+        node,
+        indent=indent,
+        node_tag_fn=lambda n: f" [type={expr_types[id(n)]}]" if id(n) in expr_types else "",
+    )
+
+
 def analyze_source(source: str) -> SemanticResult:
     """Lex, parse, and semantically validate a ClearBlock program."""
     parser = Parser(tokenize(source))
@@ -656,11 +755,29 @@ def analyze_source(source: str) -> SemanticResult:
 if __name__ == "__main__":
     import sys
 
-    if len(sys.argv) != 2:
-        print("Usage: python semantic.py <source.cb>")
+    from parser import parse_expression
+
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "--dag":
+        expr_ast = parse_expression(args[1])
+        dag, root = build_expr_dag(expr_ast)
+        print(f"AST nodes: {count_ast_expr_nodes(expr_ast)} | DAG nodes: {len(dag.nodes)}")
+        print(dag.format_dag(root))
+        sys.exit(0)
+
+    annotate_mode = len(args) == 2 and args[0] == "--annotate"
+    if len(args) == 1:
+        file_path = args[0]
+    elif annotate_mode:
+        file_path = args[1]
+    else:
+        print("Usage:")
+        print("  python semantic.py <source.cb>")
+        print("  python semantic.py --annotate <source.cb>")
+        print('  python semantic.py --dag "a + a * (b - c) + (b - c) * d"')
         sys.exit(1)
 
-    with open(sys.argv[1], "r", encoding="utf-8") as handle:
+    with open(file_path, "r", encoding="utf-8") as handle:
         src = handle.read()
 
     try:
@@ -670,5 +787,8 @@ if __name__ == "__main__":
             print(err, file=sys.stderr)
         sys.exit(1)
 
-    print(f"Semantic analysis passed for '{res.program.name}'!")
-    print(f"Global symbols: {', '.join(res.symbol_table.global_scope.symbols.keys()) or '(none)'}")
+    if annotate_mode:
+        print(format_annotated_ast(res.program, res.expr_types))
+    else:
+        print(f"Semantic analysis passed for '{res.program.name}'!")
+        print(f"Global symbols: {', '.join(res.symbol_table.global_scope.symbols.keys()) or '(none)'}")

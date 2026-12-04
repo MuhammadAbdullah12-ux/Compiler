@@ -10,3 +10,4 @@ Contains sample ClearBlock programs and automated tests for every compiler phase
 - `test_parsing_demos_day6.py` — FIRST/FOLLOW, LL(1) table, and operator-precedence tests (`parsing_demos.py`)
 - `test_parsing_demos_day7.py` — LR(0), SLR(1), CLR(1), and LALR(1) conflict & parse tests (`parsing_demos.py`)
 - `test_semantic.py` — Scoped symbol table, type rules, and 8 invalid semantic tests (`semantic.py`)
+- `test_dag_day9.py` — Expression DAG sharing and annotated AST tests (`semantic.py`)

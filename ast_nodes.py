@@ -13,7 +13,7 @@ Pipeline:
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, is_dataclass
-from typing import Any, Union
+from typing import Any, Callable, Union
 
 
 # ---------------------------------------------------------------------------
@@ -296,26 +296,31 @@ class Program:
 # ---------------------------------------------------------------------------
 
 
-def format_ast(node: Any, indent: int = 0) -> str:
+def format_ast(
+    node: Any,
+    indent: int = 0,
+    node_tag_fn: Callable[[Any], str] | None = None,
+) -> str:
     """Return a clean, indented string representation of any AST node."""
     pad = "  " * indent
     if is_dataclass(node) and not isinstance(node, type):
+        tag = node_tag_fn(node) if node_tag_fn is not None else ""
         node_fields = [f for f in fields(node) if f.name not in ("line", "col")]
         if not node_fields:
-            return f"{pad}{type(node).__name__}()"
-        lines = [f"{pad}{type(node).__name__}("]
+            return f"{pad}{type(node).__name__}(){tag}"
+        lines = [f"{pad}{type(node).__name__}{tag}("]
         for f in node_fields:
             val = getattr(node, f.name)
             if is_dataclass(val) and not isinstance(val, type):
                 lines.append(f"{pad}  {f.name}=")
-                lines.append(format_ast(val, indent + 2))
+                lines.append(format_ast(val, indent + 2, node_tag_fn))
             elif isinstance(val, list):
                 if not val:
                     lines.append(f"{pad}  {f.name}=[]")
                 else:
                     lines.append(f"{pad}  {f.name}=[")
                     for item in val:
-                        lines.append(format_ast(item, indent + 2))
+                        lines.append(format_ast(item, indent + 2, node_tag_fn))
                     lines.append(f"{pad}  ]")
             else:
                 lines.append(f"{pad}  {f.name}={val!r}")
