@@ -2,7 +2,10 @@
 
 Holds design documents, formal specifications, diagrams, and daily study notes for the ClearBlock compiler:
 
-- `language_spec.md` — Finalized ClearBlock syntax, types, and semantic rules (Day 1)
-- `tokens.md` — Token types, operator precedence, and lexical edge cases (Day 1)
-- `grammar.md` / architecture & parsing tables — BNF, LL(1), LR/SLR/LALR, SDD/SDT notes (Days 2–9)
-- `dayXX_notes.md` — Daily revision summaries, viva prep, and AI assistance logs
+- [language_spec.md](language_spec.md) — Finalized ClearBlock syntax, types, and semantic rules (Day 1)
+- [tokens.md](tokens.md) — Token types, operator details, and lexical edge cases (Day 1)
+- [grammar.md](grammar.md) — Final LL(1)-ready BNF grammar with left recursion removed (Day 2)
+- [precedence_and_ambiguity.md](precedence_and_ambiguity.md) — 8-level precedence table and ambiguity resolution (Day 2)
+- [derivations_and_chomsky.md](derivations_and_chomsky.md) — Leftmost derivations, parse trees, and Chomsky table (Day 2)
+- [architecture.md](architecture.md) — 7-phase compiler architecture flowchart and module contracts (Day 2)
+- `dayXX_notes.md` — Daily revision summaries ([Day 1](day01_notes.md), [Day 2](day02_notes.md)) and AI logs

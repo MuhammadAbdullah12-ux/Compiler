@@ -24,6 +24,7 @@ A 7-phase compiler and register-based virtual machine for the **ClearBlock** pro
 ## Status
 
 - **Day 1 Complete (Docs & Samples):** Repository initialized, ClearBlock language frozen, token contract documented, and 5 valid `.cb` sample programs added.
+- **Day 2 Complete (Phase 1 — Grammar & Architecture):** Left-recursion-free BNF grammar, precedence/ambiguity rules, derivations & parse trees, Chomsky table, and 7-phase architecture diagram added in `docs/`.
 
 ## Acknowledgements
 
