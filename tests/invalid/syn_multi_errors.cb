@@ -1,0 +1,11 @@
+// Invalid Syntax Test: 3 independent syntax errors (lines 5, 7, 9)
+// Used to verify panic-mode recovery reports all 3 errors without cascading.
+
+BEGIN MultiSyntaxErrors
+    NUM a := ;
+    NUM b := 10;
+    SHOW (b + );
+    NUM c := 20;
+    INPUT ;
+    SHOW c;
+END

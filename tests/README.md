@@ -6,3 +6,4 @@ Contains sample ClearBlock programs and automated tests for every compiler phase
 - `invalid/` — Intentionally broken programs for lexical, syntax, and semantic error checks
 - `test_lexer.py` — Unit tests for Phase 2 (`lexer.py`)
 - `test_parser_day4.py` — Unit tests for AST nodes, expressions, and declarations (`ast_nodes.py`, `parser.py`)
+- `test_parser.py` — Full parser & panic-mode recovery unit tests (`parser.py`)

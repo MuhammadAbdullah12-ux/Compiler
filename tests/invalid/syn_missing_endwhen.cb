@@ -1,0 +1,7 @@
+// Invalid Syntax Test: missing 'ENDWHEN' before 'END'
+
+BEGIN MissingEndWhenTest
+    NUM x := 5;
+    WHEN (x > 0) THEN
+        SHOW x;
+END

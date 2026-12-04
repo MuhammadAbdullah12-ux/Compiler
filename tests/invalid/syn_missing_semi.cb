@@ -1,0 +1,6 @@
+// Invalid Syntax Test: missing ';' after variable declaration on line 4
+
+BEGIN MissingSemiTest
+    NUM x := 10
+    SHOW x;
+END
