@@ -20,16 +20,62 @@ from pathlib import Path
 from typing import Any
 import webbrowser
 
+from ast_nodes import (
+    ChooseStmt,
+    DoWhileStmt,
+    ForStmt,
+    InputStmt,
+    Program,
+    Stmt,
+    WhenStmt,
+    WhileStmt,
+)
 from codegen import compile_tac_to_target
 from lexer import LexicalError, tokenize
 from optimizer import optimize_tac
 from parser import Parser
 from semantic import SemanticAnalyzer, format_annotated_ast
 from tac import TACGenerator
-from vm import VMRuntimeError, VirtualMachine
+from vm import VMInputRequired, VMRuntimeError, VirtualMachine
 
 ROOT_DIR = Path(__file__).resolve().parent
 FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
+
+
+def _analyze_program_inputs(program: Program) -> int | None:
+    """
+    Count static `INPUT` statements in `program`.
+
+    Returns `None` if any `INPUT` appears inside a loop or inside a helper `FUNC`
+    (meaning runtime input count can vary dynamically), otherwise the exact integer count.
+    """
+    dynamic = False
+    count = 0
+
+    def walk(stmts: list[Stmt], in_loop_or_func: bool) -> None:
+        nonlocal dynamic, count
+        for stmt in stmts:
+            if isinstance(stmt, InputStmt):
+                if in_loop_or_func:
+                    dynamic = True
+                else:
+                    count += 1
+            elif isinstance(stmt, WhenStmt):
+                walk(stmt.then_body, in_loop_or_func)
+                if stmt.else_body is not None:
+                    walk(stmt.else_body, in_loop_or_func)
+            elif isinstance(stmt, ChooseStmt):
+                for opt in stmt.options:
+                    walk(opt.body, in_loop_or_func)
+                if stmt.default_body is not None:
+                    walk(stmt.default_body, in_loop_or_func)
+            elif isinstance(stmt, (ForStmt, WhileStmt, DoWhileStmt)):
+                walk(stmt.body, True)
+
+    for func in program.functions:
+        walk(func.body, True)
+    walk(program.statements, False)
+    return None if dynamic else count
 
 
 def compile_for_studio(
@@ -43,6 +89,12 @@ def compile_for_studio(
     """
     result: dict[str, Any] = {
         "ok": False,
+        "status": "error",
+        "needs_input": None,
+        "input_error": False,
+        "max_inputs": None,
+        "inputs_consumed": 0,
+        "trimmed_stdin": None,
         "errors": [],
         "outputs": [],
         "tokens": [],
@@ -113,6 +165,9 @@ def compile_for_studio(
         ]
         return result
 
+    max_inputs = _analyze_program_inputs(program)
+    result["max_inputs"] = max_inputs
+
     # Phase 5 & 6: TAC & Optimizer
     raw_tac = TACGenerator().generate(program, sem_res)
     selected_tac = optimize_tac(raw_tac) if optimize else raw_tac
@@ -128,32 +183,49 @@ def compile_for_studio(
     result["total_cost"] = target.total_cost
 
     # Phase 7b: Register VM Execution
-    input_lines = iter(stdin_text.splitlines())
+    cleaned_lines = stdin_text.splitlines() if stdin_text.strip() else []
+    while cleaned_lines and cleaned_lines[-1] == "":
+        cleaned_lines.pop()
+    if max_inputs is not None and len(cleaned_lines) > max_inputs:
+        cleaned_lines = cleaned_lines[:max_inputs]
+        result["trimmed_stdin"] = "\n".join(cleaned_lines)
+    input_lines = iter(cleaned_lines)
 
     def read_input(_prompt: str = "") -> str:
         try:
             return next(input_lines)
         except StopIteration as exc:
-            raise VMRuntimeError(
-                "Program requested INPUT, but no input values remained in the Input box."
-            ) from exc
+            raise EOFError("No more input values") from exc
 
     vm = VirtualMachine(input_fn=read_input, echo_output=False)
     try:
         outputs = vm.run(target)
+    except VMInputRequired as req:
+        result["status"] = "awaiting_input"
+        result["outputs"] = req.partial_outputs
+        result["inputs_consumed"] = len(cleaned_lines)
+        result["needs_input"] = {
+            "target": req.target,
+            "var_type": req.var_type,
+        }
+        return result
     except VMRuntimeError as err:
+        msg = str(err)
+        result["input_error"] = msg.startswith("Invalid ") and " input " in msg
         result["errors"] = [
             {
                 "phase": "Runtime Error",
                 "line": 0,
                 "col": 0,
-                "message": str(err),
+                "message": msg,
             }
         ]
         return result
 
     result["ok"] = True
+    result["status"] = "ok"
     result["outputs"] = outputs
+    result["inputs_consumed"] = vm.last_inputs_count
     result["vm_steps"] = vm.last_steps
     return result
 
@@ -167,7 +239,7 @@ def list_sample_programs() -> list[dict[str, str]]:
             {
                 "label": f"Valid: {path.name}",
                 "code": path.read_text(encoding="utf-8"),
-                "stdin": "42\n" if "02_types" in path.name else "",
+                "stdin": "",
             }
         )
 
@@ -196,6 +268,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -208,6 +281,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             html_bytes = FRONTEND_HTML.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(html_bytes)))
             self.end_headers()
             self.wfile.write(html_bytes)
@@ -240,14 +314,22 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start the ClearBlock Studio browser IDE.")
+    parser = argparse.ArgumentParser(description="Start the Potato Compiler Studio browser IDE.")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the browser")
     args = parser.parse_args()
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), StudioRequestHandler)
-    url = f"http://127.0.0.1:{args.port}"
-    print(f"ClearBlock Studio running at {url}")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), StudioRequestHandler)
+    except OSError as exc:
+        print(
+            f"ERROR: Could not start on port {args.port} ({exc}). "
+            "Stop the previous studio.py process first or pass --port 8001."
+        )
+        raise SystemExit(1) from exc
+
+    url = f"http://localhost:{args.port}"
+    print(f"Potato Compiler Studio running at {url} (also http://127.0.0.1:{args.port})")
     print("Press Ctrl+C to stop.")
 
     if not args.no_browser:
@@ -256,7 +338,7 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down ClearBlock Studio.")
+        print("\nShutting down Potato Compiler Studio.")
         server.server_close()
 
 

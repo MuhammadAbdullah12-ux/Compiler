@@ -3,25 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearBlock Studio — Compiler &amp; VM Playground</title>
+  <title>Potato Compiler — IDE &amp; Register VM</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --panel-alt: #1e293b;
-      --border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --ok: #22c55e;
-      --err: #ef4444;
-      --err-bg: rgba(239, 68, 68, 0.14);
-      --ok-bg: rgba(34, 197, 94, 0.14);
+      --bg: #090b10;
+      --panel: #10131c;
+      --panel-alt: #171c28;
+      --editor-bg: #07090e;
+      --border: #232a3b;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #22d3ee;
+      --accent-strong: #0891b2;
+      --ok: #10b981;
+      --err: #f43f5e;
+      --err-bg: rgba(244, 63, 94, 0.14);
+      --ok-bg: rgba(16, 185, 129, 0.14);
       --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
     }
 
     * { box-sizing: border-box; }
+
+    /* Sleek dark scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #273043 #090b10;
+    }
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: #090b10; }
+    ::-webkit-scrollbar-thumb {
+      background: #273043;
+      border-radius: 6px;
+      border: 2px solid #090b10;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4761; }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -39,77 +55,118 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 10px 16px;
-      background: var(--panel);
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #131824 0%, #0d111a 100%);
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
-    .brand-badge {
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 800;
-      font-size: 12px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      letter-spacing: 0.4px;
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #161d2f 0%, #0b0f19 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .brand h1 {
       margin: 0;
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #f8fafc 0%, #a5f3fc 60%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    .brand span {
+    .brand-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #67e8f9;
+    }
+    .brand span.authors {
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .brand span.sub {
       color: var(--muted);
-      font-size: 12px;
+      font-weight: 400;
     }
 
     .controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
     }
     select, button {
       font-family: inherit;
       font-size: 13px;
-      border-radius: 6px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--panel-alt);
       color: var(--text);
-      padding: 6px 10px;
+      padding: 6px 11px;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    select:hover, button:hover {
+      border-color: #3b4761;
+      background: #1f2636;
     }
     label.toggle {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--muted);
       cursor: pointer;
       user-select: none;
     }
     button.run-btn {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border-color: #10b981;
       font-weight: 700;
-      padding: 6px 14px;
+      padding: 6px 16px;
+      box-shadow: 0 2px 12px rgba(16, 185, 129, 0.28);
     }
-    button.run-btn:hover { background: var(--accent-hover); }
+    button.run-btn:hover {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+    }
 
     /* Split Workspace */
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
+      grid-template-columns: 1.08fr 0.92fr;
       min-height: 0;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
       main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
     }
 
@@ -121,62 +178,105 @@
     .left-pane { border-right: 1px solid var(--border); }
 
     .pane-header {
-      padding: 8px 14px;
-      font-size: 12px;
+      padding: 7px 14px;
+      font-size: 11.5px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.65px;
       color: var(--muted);
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+    }
+    .mini-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      border-radius: 5px;
+      text-transform: none;
+      letter-spacing: 0;
     }
 
-    /* Code Editor with Line Numbers */
+    /* Syntax-Highlighted Editor */
     .editor-wrap {
       flex: 1;
       display: flex;
       min-height: 0;
-      background: #0b1120;
+      background: var(--editor-bg);
       position: relative;
     }
     .gutter {
-      width: 48px;
-      padding: 12px 8px 12px 0;
+      width: 50px;
+      padding: 14px 10px 14px 0;
       text-align: right;
       font-family: var(--mono);
       font-size: 13.5px;
-      line-height: 1.55;
-      color: #475569;
-      background: #090e1a;
+      line-height: 21px;
+      color: #4b5563;
+      background: #05070b;
       border-right: 1px solid var(--border);
       user-select: none;
       overflow: hidden;
+      flex-shrink: 0;
     }
     .gutter .err-line {
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.25);
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.3);
       display: block;
       padding-right: 4px;
       border-radius: 3px;
     }
-    textarea#code {
+
+    .editor-stage {
+      position: relative;
       flex: 1;
-      border: none;
-      outline: none;
-      resize: none;
-      padding: 12px 14px;
-      background: transparent;
-      color: var(--text);
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    pre#highlight, textarea#code {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 14px 16px;
       font-family: var(--mono);
       font-size: 13.5px;
-      line-height: 1.55;
+      line-height: 21px;
       tab-size: 4;
       white-space: pre;
+      letter-spacing: 0;
+      font-variant-ligatures: none;
+      border: none;
+    }
+    pre#highlight {
+      pointer-events: none;
+      overflow: hidden;
+      color: var(--text);
+    }
+    textarea#code {
+      width: 100%;
+      height: 100%;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: transparent;
+      caret-color: #22d3ee;
       overflow: auto;
     }
+    textarea#code::selection {
+      background: rgba(34, 211, 238, 0.25);
+    }
+
+    /* Syntax Highlight Token Colors */
+    .hl-kw { color: #a78bfa; font-weight: 600; }
+    .hl-type { color: #22d3ee; font-weight: 600; }
+    .hl-bool { color: #f472b6; font-weight: 600; }
+    .hl-num { color: #f59e0b; }
+    .hl-str { color: #34d399; }
+    .hl-cmt { color: #64748b; font-style: italic; }
+    .hl-op { color: #67e8f9; }
 
     /* Program INPUT Box */
     .stdin-box {
@@ -184,21 +284,31 @@
       background: var(--panel);
       display: flex;
       flex-direction: column;
-      height: 115px;
+      height: 112px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .stdin-box.stdin-err {
+      border-top: 2px solid var(--err);
+      box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55);
+    }
+    .stdin-box.stdin-err .pane-header {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
     }
     textarea#stdin {
       flex: 1;
       border: none;
       outline: none;
       resize: none;
-      padding: 8px 14px;
-      background: #0b1120;
+      padding: 9px 14px;
+      background: var(--editor-bg);
       color: var(--text);
       font-family: var(--mono);
       font-size: 13px;
+      line-height: 1.45;
     }
 
-    /* Right Pane Status, Tabs & Panels */
+    /* Right Pane */
     .status-bar {
       padding: 9px 14px;
       font-size: 13px;
@@ -206,9 +316,14 @@
       border-bottom: 1px solid var(--border);
       background: var(--panel-alt);
       color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     .status-bar.ok { background: var(--ok-bg); color: #86efac; }
     .status-bar.err { background: var(--err-bg); color: #fca5a5; }
+    .status-bar.wait { background: rgba(34, 211, 238, 0.12); color: #67e8f9; }
 
     .tabs {
       display: flex;
@@ -227,26 +342,35 @@
       font-weight: 600;
       white-space: nowrap;
     }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.03); color: var(--text); }
     .tab-btn.active {
       color: var(--accent);
       border-bottom-color: var(--accent);
-      background: rgba(56, 189, 248, 0.06);
+      background: rgba(56, 189, 248, 0.07);
     }
 
     .tab-content {
       flex: 1;
       overflow: auto;
       padding: 14px;
-      background: #0b1120;
+      background: var(--editor-bg);
       font-family: var(--mono);
       font-size: 13px;
       line-height: 1.55;
     }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
 
     .output-line {
-      padding: 3px 0;
+      padding: 4px 8px;
+      border-radius: 4px;
       color: #f8fafc;
+      margin-bottom: 2px;
+      background: rgba(30, 41, 59, 0.45);
+    }
+    .output-prefix {
+      color: var(--ok);
+      margin-right: 6px;
+      font-weight: 700;
     }
     .empty-msg {
       color: var(--muted);
@@ -262,6 +386,7 @@
       margin-bottom: 10px;
       cursor: pointer;
     }
+    .error-card:hover { background: rgba(239, 68, 68, 0.22); }
     .error-card .err-head {
       font-weight: 700;
       color: #fca5a5;
@@ -271,6 +396,50 @@
     .error-card .err-msg {
       color: #fee2e2;
       font-size: 13px;
+    }
+
+    /* Interactive INPUT Prompt Card */
+    .input-prompt-card {
+      margin-top: 10px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-left: 4px solid #22d3ee;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: system-ui, sans-serif;
+    }
+    .prompt-label {
+      color: #e2e8f0;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .prompt-label strong {
+      color: #22d3ee;
+    }
+    .prompt-label code {
+      font-family: var(--mono);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #ffffff;
+    }
+    .prompt-row {
+      display: flex;
+      gap: 8px;
+    }
+    .prompt-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: var(--editor-bg);
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .prompt-row input:focus {
+      border-color: var(--accent);
     }
 
     table {
@@ -287,7 +456,7 @@
       color: var(--muted);
       position: sticky;
       top: 0;
-      background: #0b1120;
+      background: var(--editor-bg);
     }
     pre.code-view {
       margin: 0;
@@ -315,14 +484,66 @@
       color: var(--accent);
       text-transform: uppercase;
     }
+
+    /* Quick Reference Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow: auto;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal h2 { margin: 0 0 10px 0; font-size: 16px; }
+    .modal pre {
+      background: var(--editor-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span class="brand-badge">CLEARBLOCK</span>
-      <h1>ClearBlock Studio</h1>
-      <span>7-Phase Compiler &amp; Register VM</span>
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="hexGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+          </defs>
+          <polygon points="16,3 27,9.5 27,22.5 16,29 5,22.5 5,9.5" fill="rgba(34, 211, 238, 0.08)" stroke="url(#hexGrad)" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M12.2 12L8.6 16L12.2 20M19.8 12L23.4 16L19.8 20" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16" cy="12.2" r="1.5" fill="#22d3ee"/>
+          <circle cx="16" cy="19.8" r="1.5" fill="#818cf8"/>
+          <line x1="16" y1="13.7" x2="16" y2="18.3" stroke="url(#hexGrad)" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>Potato Compiler</h1>
+          <span class="brand-pill">7-PHASE VM</span>
+        </div>
+        <span class="authors">Nirmal &amp; Abdullah</span>
+      </div>
     </div>
     <div class="controls">
       <select id="presetSelect" title="Load a ClearBlock sample or error demo">
@@ -340,6 +561,7 @@
           <option value="8" selected>8</option>
         </select>
       </label>
+      <button id="guideBtn" title="View ClearBlock syntax cheat sheet">? Syntax Guide</button>
       <button class="run-btn" id="runBtn" title="Shortcut: Ctrl + Enter">&#9654; Run Code</button>
     </div>
   </header>
@@ -348,22 +570,31 @@
     <section class="left-pane">
       <div class="pane-header">
         <span>Source Editor (.cb)</span>
-        <span>Ctrl + Enter to Run</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="cursorPos">Ln 1, Col 1</span>
+          <button class="mini-btn" id="clearBtn" title="Start with an empty ClearBlock program">New Template</button>
+        </div>
       </div>
       <div class="editor-wrap">
         <div class="gutter" id="gutter">1</div>
-        <textarea id="code" spellcheck="false"></textarea>
-      </div>
-      <div class="stdin-box">
-        <div class="pane-header">
-          <span>Program Input (for INPUT statements, one value per line)</span>
+        <div class="editor-stage">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false"></textarea>
         </div>
-        <textarea id="stdin" placeholder="Enter values for INPUT statements here (e.g. 42)"></textarea>
+      </div>
+      <div class="stdin-box" id="stdinBox">
+        <div class="pane-header">
+          <span id="stdinHeader">Program Input (one value per line)</span>
+          <button class="mini-btn" id="clearStdinBtn">Clear Input</button>
+        </div>
+        <textarea id="stdin" placeholder="Enter values for INPUT statements here"></textarea>
       </div>
     </section>
 
     <section class="right-pane">
-      <div class="status-bar" id="statusBar">Ready — write ClearBlock code and click Run Code.</div>
+      <div class="status-bar" id="statusBar">
+        <span id="statusText">Ready — write Potato Compiler code and click Run Code.</span>
+      </div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="console">Console &amp; Errors</button>
         <button class="tab-btn" data-tab="tokens">Tokens (P2)</button>
@@ -382,15 +613,61 @@
     </section>
   </main>
 
+  <!-- Quick Syntax Guide Modal -->
+  <div class="modal-backdrop hidden" id="guideModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2>Potato Compiler — Quick Syntax Guide</h2>
+        <button id="closeGuideBtn">Close</button>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-top:0;">
+        Keywords are uppercase, identifiers are case-sensitive, assignment is <code>:=</code>, equality is <code>==</code>, and arrays are 0-indexed.
+      </p>
+      <pre>FUNC NUM add(NUM a, NUM b)
+    RETURN a + b;
+ENDFUNC
+
+BEGIN MyProgram
+    NUM x;
+    DEC y := 2.5;
+    TEXT msg := "Value: ";
+    INPUT x;
+
+    WHEN (x >= 10 AND NOT FALSE) THEN
+        SHOW msg + "Big";
+    OTHERWISE
+        SHOW "Small";
+    ENDWHEN
+
+    FOR x := 1 TO 3 STEP 1 DO
+        SHOW x;
+    ENDFOR
+END</pre>
+      <p style="color:var(--muted);font-size:12.5px;margin-bottom:0;">
+        Types: <code>NUM</code>, <code>DEC</code>, <code>CHAR</code>, <code>TEXT</code>, <code>FLAG</code> (<code>TRUE</code>/<code>FALSE</code>) • Loops: <code>FOR..ENDFOR</code>, <code>WHILE..ENDWHILE</code>, <code>DO..DOWHILE (cond);</code> • Branch: <code>CHOOSE..OPTION..DEFAULT..ENDCHOOSE</code>
+      </p>
+    </div>
+  </div>
+
   <script>
     const codeEl = document.getElementById("code");
+    const highlightEl = document.getElementById("highlight");
     const gutterEl = document.getElementById("gutter");
     const stdinEl = document.getElementById("stdin");
     const presetSelect = document.getElementById("presetSelect");
     const optimizeToggle = document.getElementById("optimizeToggle");
     const regsSelect = document.getElementById("regsSelect");
     const runBtn = document.getElementById("runBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const clearStdinBtn = document.getElementById("clearStdinBtn");
+    const stdinBox = document.getElementById("stdinBox");
+    const stdinHeader = document.getElementById("stdinHeader");
+    const guideBtn = document.getElementById("guideBtn");
+    const closeGuideBtn = document.getElementById("closeGuideBtn");
+    const guideModal = document.getElementById("guideModal");
+    const cursorPos = document.getElementById("cursorPos");
     const statusBar = document.getElementById("statusBar");
+    const statusText = document.getElementById("statusText");
 
     const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
     const tabPanels = {
@@ -401,8 +678,61 @@
       asm: document.getElementById("tab-asm"),
     };
 
+    const KEYWORDS = new Set([
+      "BEGIN", "END", "FUNC", "ENDFUNC", "RETURN", "WHEN", "THEN", "OTHERWISE",
+      "ENDWHEN", "CHOOSE", "OPTION", "DEFAULT", "ENDCHOOSE", "FOR", "TO", "STEP",
+      "DO", "ENDFOR", "WHILE", "ENDWHILE", "DOWHILE", "INPUT", "SHOW", "AND", "OR", "NOT"
+    ]);
+    const TYPES = new Set(["NUM", "DEC", "CHAR", "TEXT", "FLAG"]);
+    const BOOLS = new Set(["TRUE", "FALSE"]);
+
     let samplesData = [];
     let errorLines = new Set();
+    let currentMaxInputs = null;
+
+    function updateStdinPolicy(maxInputs, usedCount) {
+      currentMaxInputs = maxInputs;
+      if (maxInputs === 0) {
+        stdinEl.value = "";
+        stdinEl.disabled = true;
+        stdinEl.placeholder = "No INPUT statements in this program.";
+        stdinHeader.textContent = "Program Input (0 required)";
+        clearStdinBtn.disabled = true;
+      } else if (typeof maxInputs === "number") {
+        stdinEl.disabled = false;
+        clearStdinBtn.disabled = false;
+        stdinEl.placeholder = `Enter up to ${maxInputs} value(s), one per line`;
+        stdinHeader.textContent = `Program Input (${usedCount} / ${maxInputs} used)`;
+      } else {
+        stdinEl.disabled = false;
+        clearStdinBtn.disabled = false;
+        stdinEl.placeholder = "Enter values for INPUT statements (one per line)";
+        stdinHeader.textContent = usedCount > 0
+          ? `Program Input (${usedCount} used)`
+          : "Program Input (one value per line)";
+      }
+    }
+
+    stdinEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && typeof currentMaxInputs === "number" && currentMaxInputs > 0) {
+        const currentLines = stdinEl.value.split("\n").length;
+        if (currentLines >= currentMaxInputs) {
+          e.preventDefault();
+          stdinHeader.textContent = `Limit reached: max ${currentMaxInputs} input(s) for this program`;
+        }
+      }
+    });
+
+    stdinEl.addEventListener("input", () => {
+      stdinBox.classList.remove("stdin-err");
+      if (typeof currentMaxInputs === "number" && currentMaxInputs > 0) {
+        const lines = stdinEl.value.split("\n");
+        if (lines.length > currentMaxInputs) {
+          stdinEl.value = lines.slice(0, currentMaxInputs).join("\n");
+          stdinHeader.textContent = `Trimmed to max ${currentMaxInputs} input(s) for this program`;
+        }
+      }
+    });
 
     function escapeHtml(str) {
       return String(str)
@@ -411,23 +741,81 @@
         .replace(/>/g, "&gt;");
     }
 
-    function updateGutter() {
+    function highlightClearBlock(src) {
+      const tokenRegex = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|:=|<=|>=|==|!=)/g;
+      let out = "";
+      let lastIndex = 0;
+      for (const match of src.matchAll(tokenRegex)) {
+        const idx = match.index;
+        if (idx > lastIndex) {
+          out += escapeHtml(src.slice(lastIndex, idx));
+        }
+        const tok = match[0];
+        const esc = escapeHtml(tok);
+        if (tok.startsWith("//") || tok.startsWith("/*")) {
+          out += `<span class="hl-cmt">${esc}</span>`;
+        } else if (tok.startsWith('"') || tok.startsWith("'")) {
+          out += `<span class="hl-str">${esc}</span>`;
+        } else if (/^\d/.test(tok)) {
+          out += `<span class="hl-num">${esc}</span>`;
+        } else if (KEYWORDS.has(tok)) {
+          out += `<span class="hl-kw">${esc}</span>`;
+        } else if (TYPES.has(tok)) {
+          out += `<span class="hl-type">${esc}</span>`;
+        } else if (BOOLS.has(tok)) {
+          out += `<span class="hl-bool">${esc}</span>`;
+        } else if ([":=", "<=", ">=", "==", "!="].includes(tok)) {
+          out += `<span class="hl-op">${esc}</span>`;
+        } else {
+          out += esc;
+        }
+        lastIndex = idx + tok.length;
+      }
+      if (lastIndex < src.length) {
+        out += escapeHtml(src.slice(lastIndex));
+      }
+      if (src.endsWith("\n") || src.length === 0) {
+        out += "\n";
+      }
+      return out;
+    }
+
+    function syncEditorVisuals() {
+      highlightEl.innerHTML = highlightClearBlock(codeEl.value);
       const lineCount = Math.max(1, codeEl.value.split("\n").length);
       let html = "";
       for (let i = 1; i <= lineCount; i++) {
         html += errorLines.has(i) ? `<span class="err-line">${i}</span>` : `${i}<br/>`;
       }
       gutterEl.innerHTML = html;
+      syncScroll();
+      updateCursorPos();
+    }
+
+    function syncScroll() {
       gutterEl.scrollTop = codeEl.scrollTop;
+      highlightEl.scrollTop = codeEl.scrollTop;
+      highlightEl.scrollLeft = codeEl.scrollLeft;
+    }
+
+    function updateCursorPos() {
+      const pos = codeEl.selectionStart || 0;
+      const before = codeEl.value.slice(0, pos);
+      const lines = before.split("\n");
+      cursorPos.textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
     }
 
     codeEl.addEventListener("input", () => {
       errorLines.clear();
-      updateGutter();
+      if (stdinEl.disabled) {
+        updateStdinPolicy(null, 0);
+      }
+      syncEditorVisuals();
     });
-    codeEl.addEventListener("scroll", () => { gutterEl.scrollTop = codeEl.scrollTop; });
+    codeEl.addEventListener("scroll", syncScroll);
+    codeEl.addEventListener("click", updateCursorPos);
+    codeEl.addEventListener("keyup", updateCursorPos);
 
-    // Support Tab indentation and Ctrl+Enter run inside the editor.
     codeEl.addEventListener("keydown", (e) => {
       if (e.key === "Tab") {
         e.preventDefault();
@@ -435,11 +823,31 @@
         const end = codeEl.selectionEnd;
         codeEl.value = codeEl.value.slice(0, start) + "    " + codeEl.value.slice(end);
         codeEl.selectionStart = codeEl.selectionEnd = start + 4;
-        updateGutter();
+        syncEditorVisuals();
       } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         runCode();
       }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      errorLines.clear();
+      codeEl.value = "BEGIN Demo\n    NUM x := 10;\n    SHOW x;\nEND\n";
+      stdinEl.value = "";
+      updateStdinPolicy(null, 0);
+      syncEditorVisuals();
+      codeEl.focus();
+    });
+
+    clearStdinBtn.addEventListener("click", () => { stdinEl.value = ""; });
+    function clearInputAndRetry() {
+      stdinEl.value = "";
+      runCode();
+    }
+    guideBtn.addEventListener("click", () => { guideModal.classList.remove("hidden"); });
+    closeGuideBtn.addEventListener("click", () => { guideModal.classList.add("hidden"); });
+    guideModal.addEventListener("click", (e) => {
+      if (e.target === guideModal) guideModal.classList.add("hidden");
     });
 
     tabButtons.forEach((btn) => {
@@ -465,20 +873,26 @@
       }
       codeEl.focus();
       codeEl.setSelectionRange(offset, offset + (lines[line - 1] || "").length);
+      updateCursorPos();
     }
 
     async function loadSamples() {
-      const res = await fetch("/api/samples");
-      const data = await res.json();
-      samplesData = data.samples || [];
-      presetSelect.innerHTML = samplesData
-        .map((s, idx) => `<option value="${idx}">${escapeHtml(s.label)}</option>`)
-        .join("");
-      if (samplesData.length > 0) {
-        codeEl.value = samplesData[0].code;
-        stdinEl.value = samplesData[0].stdin || "";
-        updateGutter();
-        runCode();
+      try {
+        const res = await fetch("/api/samples");
+        const data = await res.json();
+        samplesData = data.samples || [];
+        presetSelect.innerHTML = samplesData
+          .map((s, idx) => `<option value="${idx}">${escapeHtml(s.label)}</option>`)
+          .join("");
+        if (samplesData.length > 0) {
+          codeEl.value = samplesData[0].code;
+          stdinEl.value = samplesData[0].stdin || "";
+          syncEditorVisuals();
+          runCode();
+        }
+      } catch (err) {
+        statusBar.className = "status-bar err";
+        statusText.textContent = "Cannot connect to studio.py — make sure the server is running";
       }
     }
 
@@ -488,59 +902,121 @@
       errorLines.clear();
       codeEl.value = sample.code;
       stdinEl.value = sample.stdin || "";
-      updateGutter();
+      syncEditorVisuals();
       runCode();
     });
 
     async function runCode() {
       statusBar.className = "status-bar";
-      statusBar.textContent = "Compiling and running...";
+      statusText.textContent = "Compiling and running...";
+      stdinBox.classList.remove("stdin-err");
       errorLines.clear();
 
-      const res = await fetch("/api/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: codeEl.value,
-          stdin: stdinEl.value,
-          optimize: optimizeToggle.checked,
-          num_registers: Number(regsSelect.value),
-        }),
-      });
-      const data = await res.json();
+      let data;
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: codeEl.value,
+            stdin: stdinEl.value,
+            optimize: optimizeToggle.checked,
+            num_registers: Number(regsSelect.value),
+          }),
+        });
+        data = await res.json();
+      } catch (err) {
+        statusBar.className = "status-bar err";
+        statusText.textContent = "Server disconnected — start python studio.py and click Run Code";
+        tabPanels.console.innerHTML = `
+          <div class="error-card">
+            <div class="err-head">[Connection Error] Backend Not Running</div>
+            <div class="err-msg">Could not reach Potato Compiler backend (${escapeHtml(err.message)}). Run <code>python studio.py</code> in PowerShell, then click <strong>Run Code</strong>.</div>
+          </div>
+        `;
+        switchToConsoleTab();
+        return;
+      }
 
-      // Console & Errors Tab
+      if (data.trimmed_stdin !== null && data.trimmed_stdin !== undefined) {
+        stdinEl.value = data.trimmed_stdin;
+      }
+      updateStdinPolicy(data.max_inputs, data.inputs_consumed || 0);
+
       if (data.ok) {
         statusBar.className = "status-bar ok";
-        statusBar.textContent = `Success • ${data.outputs.length} output line(s) • TAC: ${data.raw_tac_count} -> ${data.opt_tac_count} • ASM Cost: ${data.total_cost} • VM Steps: ${data.vm_steps}`;
-        if (data.outputs.length === 0) {
-          tabPanels.console.innerHTML = `<div class="empty-msg">Program finished with no SHOW output.</div>`;
-        } else {
-          tabPanels.console.innerHTML = data.outputs
-            .map((line) => `<div class="output-line">&gt; ${escapeHtml(line)}</div>`)
-            .join("");
-        }
+        statusText.textContent = `Success • ${data.outputs.length} output line(s) • TAC: ${data.raw_tac_count} -> ${data.opt_tac_count} • ASM Cost: ${data.total_cost} • VM Steps: ${data.vm_steps}`;
+        const outHtml = data.outputs.length === 0
+          ? `<div class="empty-msg">Program finished with no SHOW output.</div>`
+          : data.outputs
+              .map((line) => `<div class="output-line"><span class="output-prefix">&gt;</span>${escapeHtml(line)}</div>`)
+              .join("");
+        const rerunHtml = (data.inputs_consumed || 0) > 0
+          ? `<div style="margin-top:12px;"><button class="mini-btn" onclick="clearInputAndRetry()">Re-run with New Input</button></div>`
+          : "";
+        tabPanels.console.innerHTML = outHtml + rerunHtml;
+      } else if (data.status === "awaiting_input" && data.needs_input) {
+        const req = data.needs_input;
+        statusBar.className = "status-bar wait";
+        statusText.textContent = `Waiting for INPUT: ${req.target} (${req.var_type})`;
+        const partialHtml = (data.outputs || [])
+          .map((line) => `<div class="output-line"><span class="output-prefix">&gt;</span>${escapeHtml(line)}</div>`)
+          .join("");
+        tabPanels.console.innerHTML = `
+          ${partialHtml}
+          <div class="input-prompt-card">
+            <div class="prompt-label">Enter <strong>${escapeHtml(req.var_type)}</strong> input for <code>${escapeHtml(req.target)}</code>:</div>
+            <div class="prompt-row">
+              <input id="liveInputField" type="text" placeholder="Type ${escapeHtml(req.var_type)} value for ${escapeHtml(req.target)} and press Enter..." />
+              <button class="run-btn" id="submitLiveInputBtn">Submit</button>
+            </div>
+          </div>
+        `;
+        switchToConsoleTab();
+        const liveField = document.getElementById("liveInputField");
+        const submitLiveBtn = document.getElementById("submitLiveInputBtn");
+        const submitValue = () => {
+          const val = liveField.value;
+          const existing = stdinEl.value.replace(/\r?\n$/, "");
+          stdinEl.value = existing ? `${existing}\n${val}` : val;
+          runCode();
+        };
+        submitLiveBtn.addEventListener("click", submitValue);
+        liveField.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitValue();
+          }
+        });
+        setTimeout(() => liveField.focus(), 10);
       } else {
         const errs = data.errors || [];
         errs.forEach((e) => { if (e.line > 0) errorLines.add(e.line); });
+        if (data.input_error) {
+          stdinBox.classList.add("stdin-err");
+          stdinHeader.textContent = "Invalid Input Value — check Program Input";
+        }
         statusBar.className = "status-bar err";
-        statusBar.textContent = `${errs[0]?.phase || "Error"} (${errs.length} issue${errs.length === 1 ? "" : "s"})`;
+        statusText.textContent = `${errs[0]?.phase || "Error"} (${errs.length} issue${errs.length === 1 ? "" : "s"})`;
         tabPanels.console.innerHTML = errs
           .map((e) => {
             const loc = e.line > 0 ? `Line ${e.line}, Col ${e.col}` : "Runtime";
+            const tip = data.input_error
+              ? `<div style="margin-top:8px;"><button class="mini-btn" onclick="clearInputAndRetry()">Clear Input &amp; Retry</button></div>`
+              : "";
             return `
               <div class="error-card" onclick="jumpToLine(${e.line})">
                 <div class="err-head">[${escapeHtml(e.phase)}] ${loc}</div>
                 <div class="err-msg">${escapeHtml(e.message)}</div>
+                ${tip}
               </div>
             `;
           })
           .join("");
         switchToConsoleTab();
       }
-      updateGutter();
+      syncEditorVisuals();
 
-      // Tokens Tab
       if (data.tokens && data.tokens.length > 0) {
         const rows = data.tokens
           .map((t, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(t.type)}</td><td>${escapeHtml(t.lexeme)}</td><td>${t.line}:${t.col}</td></tr>`)
@@ -550,12 +1026,10 @@
         tabPanels.tokens.innerHTML = `<div class="empty-msg">No tokens produced.</div>`;
       }
 
-      // AST Tab
       tabPanels.ast.innerHTML = data.ast
         ? `<pre class="code-view">${escapeHtml(data.ast)}</pre>`
         : `<div class="empty-msg">AST unavailable until lexical and syntax errors are fixed.</div>`;
 
-      // TAC Tab
       if (data.raw_tac) {
         tabPanels.tac.innerHTML = `
           <div class="split-tac">
@@ -573,7 +1047,6 @@
         tabPanels.tac.innerHTML = `<div class="empty-msg">TAC unavailable until semantic analysis passes.</div>`;
       }
 
-      // Assembly Tab
       tabPanels.asm.innerHTML = data.assembly
         ? `<div class="empty-msg" style="margin-bottom:8px;">Instructions: <strong>${data.asm_count}</strong> • Total Cost: <strong>${data.total_cost}</strong></div><pre class="code-view">${escapeHtml(data.assembly)}</pre>`
         : `<div class="empty-msg">Target assembly unavailable until earlier phases succeed.</div>`;

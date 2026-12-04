@@ -177,14 +177,26 @@ class TestStudioBackend(unittest.TestCase):
         main_sample = samples["Valid: 01_main_test.cb"]
         res = compile_for_studio(main_sample["code"], optimize=True, num_registers=8)
         self.assertTrue(res["ok"])
+        self.assertEqual(res["max_inputs"], 0)
+        self.assertEqual(res["inputs_consumed"], 0)
         self.assertEqual(res["outputs"], ["High", "Correct"])
         self.assertGreater(len(res["tokens"]), 0)
         self.assertIn("[type=NUM]", res["ast"])
         self.assertGreater(res["total_cost"], 0)
 
         io_sample = samples["Valid: 02_types_and_io.cb"]
-        res_io = compile_for_studio(io_sample["code"], stdin_text="77")
+        self.assertEqual(io_sample["stdin"], "")
+        res_wait = compile_for_studio(io_sample["code"], stdin_text="")
+        self.assertFalse(res_wait["ok"])
+        self.assertEqual(res_wait["status"], "awaiting_input")
+        self.assertEqual(res_wait["max_inputs"], 1)
+        self.assertEqual(res_wait["needs_input"], {"target": "count", "var_type": "NUM"})
+        self.assertEqual(res_wait["outputs"], ["Final score: computed", "5.5", "A", "TRUE"])
+
+        res_io = compile_for_studio(io_sample["code"], stdin_text="77\n88\n99")
         self.assertTrue(res_io["ok"])
+        self.assertEqual(res_io["inputs_consumed"], 1)
+        self.assertEqual(res_io["trimmed_stdin"], "77")
         self.assertEqual(res_io["outputs"][-1], "77")
 
     def test_studio_reports_lex_syntax_and_semantic_errors(self) -> None:
@@ -201,6 +213,49 @@ class TestStudioBackend(unittest.TestCase):
         self.assertFalse(sem_res["ok"])
         self.assertEqual(sem_res["errors"][0]["phase"], "Semantic Error")
         self.assertIn("NUM", sem_res["errors"][0]["message"])
+
+    def test_studio_edge_cases_invalid_inputs_and_runtime_bounds(self) -> None:
+        # Pressing 'f' or '3.5' for NUM must fail clearly with input_error=True.
+        num_prog = "BEGIN T\n NUM n;\n INPUT n;\n SHOW n;\nEND"
+        for bad in ("f", "3.5"):
+            res = compile_for_studio(num_prog, stdin_text=bad)
+            self.assertFalse(res["ok"], msg=bad)
+            self.assertTrue(res["input_error"], msg=bad)
+            self.assertIn("Invalid NUM input", res["errors"][0]["message"])
+
+        # Bad DEC, FLAG, and CHAR inputs.
+        dec_res = compile_for_studio("BEGIN T\n DEC d;\n INPUT d;\nEND", stdin_text="abc")
+        self.assertTrue(dec_res["input_error"])
+        self.assertIn("Invalid DEC input", dec_res["errors"][0]["message"])
+
+        flag_res = compile_for_studio("BEGIN T\n FLAG b;\n INPUT b;\nEND", stdin_text="maybe")
+        self.assertTrue(flag_res["input_error"])
+        self.assertIn("Invalid FLAG input", flag_res["errors"][0]["message"])
+
+        flag_yes = compile_for_studio("BEGIN T\n FLAG b;\n INPUT b;\n SHOW b;\nEND", stdin_text="yes")
+        self.assertTrue(flag_yes["ok"])
+        self.assertEqual(flag_yes["outputs"], ["TRUE"])
+
+        flag_no = compile_for_studio("BEGIN T\n FLAG b;\n INPUT b;\n SHOW b;\nEND", stdin_text="no")
+        self.assertTrue(flag_no["ok"])
+        self.assertEqual(flag_no["outputs"], ["FALSE"])
+
+        char_res = compile_for_studio("BEGIN T\n CHAR c;\n INPUT c;\nEND", stdin_text="hello")
+        self.assertTrue(char_res["input_error"])
+        self.assertIn("Invalid CHAR input", char_res["errors"][0]["message"])
+
+        text_num_res = compile_for_studio("BEGIN T\n TEXT name;\n INPUT name;\nEND", stdin_text="4")
+        self.assertTrue(text_num_res["input_error"])
+        self.assertIn("Invalid TEXT input", text_num_res["errors"][0]["message"])
+
+        # Runtime array bounds and modulo by zero.
+        bounds_res = compile_for_studio("BEGIN T\n NUM a[2];\n NUM i := 5;\n SHOW a[i];\nEND")
+        self.assertFalse(bounds_res["ok"])
+        self.assertIn("out of bounds", bounds_res["errors"][0]["message"])
+
+        mod_res = compile_for_studio("BEGIN T\n NUM z := 0;\n INPUT z;\n SHOW 10 % z;\nEND", stdin_text="0")
+        self.assertFalse(mod_res["ok"])
+        self.assertIn("Modulo by zero", mod_res["errors"][0]["message"])
 
 
 if __name__ == "__main__":

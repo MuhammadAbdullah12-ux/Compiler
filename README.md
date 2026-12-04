@@ -14,7 +14,7 @@ Launch the interactive ClearBlock web playground (write code, supply `INPUT`, se
 python studio.py
 ```
 
-*(Opens `http://127.0.0.1:8000` in your browser automatically.)*
+*(Opens `http://localhost:8000` in your browser automatically.)*
 
 ### Option 2: Command Line
 

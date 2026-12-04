@@ -13,6 +13,7 @@ Pipeline:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from typing import Any, Callable
 
 from codegen import TargetInstr, TargetProgram, is_register
@@ -21,6 +22,16 @@ from tac import parse_literal_operand
 
 class VMRuntimeError(Exception):
     """Raised on runtime faults such as divide-by-zero or out-of-bounds array access."""
+
+
+class VMInputRequired(Exception):
+    """Raised when the VM hits `IN`/`IN_ARR` and no interactive input remains."""
+
+    def __init__(self, target: str, var_type: str, partial_outputs: list[str]) -> None:
+        self.target = target
+        self.var_type = var_type
+        self.partial_outputs = partial_outputs
+        super().__init__(f"Input required for '{target}' ({var_type})")
 
 
 @dataclass
@@ -34,24 +45,44 @@ class Frame:
     return_reg: str | None = None
 
 
+_INPUT_HINTS: dict[str, str] = {
+    "NUM": "a whole integer (e.g. 42)",
+    "DEC": "a decimal number (e.g. 3.14)",
+    "CHAR": "a single character (e.g. A)",
+    "TEXT": "non-empty text (not a bare number, e.g. Sara)",
+    "FLAG": "TRUE/FALSE, YES/NO, or 1/0",
+}
+
+
 def _parse_input_value(raw: str, ctype: str) -> Any:
     text = raw.strip()
     if ctype == "NUM":
         return int(text)
     if ctype == "DEC":
-        return float(text)
+        val = float(text)
+        if not math.isfinite(val):
+            raise ValueError("Non-finite decimal")
+        return val
     if ctype == "CHAR":
-        if len(raw) == 0:
-            raise VMRuntimeError("Expected CHAR input, got empty string")
-        return raw[0]
+        clean = raw.rstrip("\r\n")
+        if len(clean) != 1:
+            raise ValueError("Expected single character")
+        return clean
     if ctype == "FLAG":
         upper = text.upper()
-        if upper in ("TRUE", "1"):
+        if upper in ("TRUE", "YES", "1"):
             return True
-        if upper in ("FALSE", "0"):
+        if upper in ("FALSE", "NO", "0"):
             return False
-        raise VMRuntimeError(f"Invalid FLAG input: {raw!r}")
-    return raw.rstrip("\r\n")
+        raise ValueError("Invalid boolean literal")
+    clean = raw.rstrip("\r\n")
+    if not text:
+        raise ValueError("Empty text input")
+    try:
+        float(text)
+    except ValueError:
+        return clean
+    raise ValueError("Numeric value given for TEXT")
 
 
 def _format_output_value(val: Any) -> str:
@@ -89,6 +120,7 @@ class VirtualMachine:
         outputs: list[str] = []
         pc = labels[program.entry_label] + 1
         steps = 0
+        inputs_count = 0
 
         def read_val(opnd: str) -> Any:
             if is_register(opnd):
@@ -104,6 +136,22 @@ class VirtualMachine:
             if name not in frames[-1].arrays:
                 raise VMRuntimeError(f"Array '{name}' is not allocated in current frame")
             return frames[-1].arrays[name]
+
+        def read_typed_input(target_label: str, ctype: str) -> Any:
+            nonlocal inputs_count
+            try:
+                raw = self.input_fn("")
+            except EOFError as exc:
+                raise VMInputRequired(target_label, ctype, list(outputs)) from exc
+            try:
+                val = _parse_input_value(raw, ctype)
+                inputs_count += 1
+                return val
+            except ValueError as exc:
+                hint = _INPUT_HINTS.get(ctype, ctype)
+                raise VMRuntimeError(
+                    f"Invalid {ctype} input {raw!r} for '{target_label}' — expected {hint}."
+                ) from exc
 
         while pc < len(program.instructions):
             steps += 1
@@ -191,7 +239,7 @@ class VirtualMachine:
                 pc = finished.return_pc
             elif op == "IN":
                 ctype = args[1].lstrip("#")
-                frame.memory[args[0]] = _parse_input_value(self.input_fn(""), ctype)
+                frame.memory[args[0]] = read_typed_input(args[0], ctype)
                 pc += 1
             elif op == "IN_ARR":
                 arr = get_array(args[0])
@@ -199,7 +247,7 @@ class VirtualMachine:
                 if not (0 <= idx < len(arr)):
                     raise VMRuntimeError(f"Array index {idx} out of bounds for '{args[0]}[{len(arr)}]'")
                 ctype = args[2].lstrip("#")
-                arr[idx] = _parse_input_value(self.input_fn(""), ctype)
+                arr[idx] = read_typed_input(f"{args[0]}[{idx}]", ctype)
                 pc += 1
             elif op == "OUT":
                 text = _format_output_value(read_val(args[0]))
@@ -211,6 +259,7 @@ class VirtualMachine:
                 raise VMRuntimeError(f"Unknown target opcode: {op}")
 
         self.last_steps = steps
+        self.last_inputs_count = inputs_count
         return outputs
 
     @staticmethod
