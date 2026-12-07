@@ -134,6 +134,12 @@ def compile_for_studio(
         if tok.type.name != "EOF"
     ]
 
+    # [VIVA] Lexical-only mode (select lines 138-141 and press Ctrl+/ to toggle).
+    # result["ok"] = True
+    # result["status"] = "ok"
+    # result["outputs"] = [f"Lexical check passed ({len(result['tokens'])} tokens)."]
+    # return result
+
     # Phase 3: Parser
     parser = Parser(tokens)
     program = parser.parse_program()
@@ -148,6 +154,13 @@ def compile_for_studio(
             for err in parser.errors
         ]
         return result
+
+    # [VIVA] Syntax-only mode: uncomment below to diagnose only syntax errors and skip semantic/VM.
+    # result["ast"] = format_annotated_ast(program, {})
+    # result["ok"] = True
+    # result["status"] = "ok"
+    # result["outputs"] = ["Syntax check passed (valid AST)."]
+    # return result
 
     # Phase 4: Semantic Analyzer
     analyzer = SemanticAnalyzer()
@@ -164,6 +177,12 @@ def compile_for_studio(
             for err in analyzer.errors
         ]
         return result
+
+    # [VIVA] Semantic-only mode: uncomment below to stop after semantic checks and skip TAC/VM.
+    result["ok"] = True
+    result["status"] = "ok"
+    result["outputs"] = ["Semantic check passed (scopes and types valid)."]
+    return result
 
     max_inputs = _analyze_program_inputs(program)
     result["max_inputs"] = max_inputs
